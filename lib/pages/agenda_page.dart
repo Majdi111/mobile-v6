@@ -153,11 +153,12 @@ class _AgendaPageState extends State<AgendaPage> {
           begin: Alignment.topLeft,
           end: Alignment.bottomRight,
           colors: [
-            Color(0xFF667EEA),
-            Color(0xFF764BA2),
-            Color(0xFFF093FB),
+            Color(0xFF0a0a1a),
+            Color(0xFF12122a),
+            Color(0xFF1a1a3e),
+            Color(0xFF251a4a),
           ],
-          stops: [0.0, 0.5, 1.0],
+          stops: [0.0, 0.3, 0.6, 1.0],
         ),
         borderRadius: BorderRadius.only(
           bottomLeft: Radius.circular(32),
@@ -755,7 +756,7 @@ class _AgendaPageState extends State<AgendaPage> {
 
   String _getScheduleSubtitle() {
     if (_selectedDayBookings.isEmpty) {
-      return "You're all clear today 🎉";
+      return "You're all clear today";
     }
     return '${_selectedDayBookings.length} appointment${_selectedDayBookings.length > 1 ? 's' : ''}';
   }
@@ -808,7 +809,7 @@ class _AgendaPageState extends State<AgendaPage> {
             ),
             const SizedBox(height: 24),
             const Text(
-              "You're all clear! 🎉",
+              "You're all clear!",
               style: TextStyle(
                 fontSize: 18,
                 fontWeight: FontWeight.w700,

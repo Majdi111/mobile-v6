@@ -45,47 +45,46 @@ class _ClientMainPageState extends State<ClientMainPage> {
       extendBody: true,
       body: _pages[_currentIndex],
       bottomNavigationBar: Container(
-        padding: const EdgeInsets.fromLTRB(20, 0, 20, 25),
+        padding: const EdgeInsets.fromLTRB(60, 0, 60, 25),
         child: ClipRRect(
           borderRadius: BorderRadius.circular(30),
           child: BackdropFilter(
             filter: ImageFilter.blur(sigmaX: 20, sigmaY: 20),
             child: Container(
-              height: 75,
+              height: 70,
               decoration: BoxDecoration(
-                gradient: LinearGradient(
+                gradient: const LinearGradient(
                   begin: Alignment.topLeft,
                   end: Alignment.bottomRight,
                   colors: [
-                    Colors.white.withOpacity(0.85),
-                    Colors.white.withOpacity(0.75),
+                    Color(0xFF0a0a1a),
+                    Color(0xFF12122a),
+                    Color(0xFF1a1a3e),
+                    Color(0xFF251a4a),
                   ],
+                  stops: [0.0, 0.3, 0.6, 1.0],
                 ),
                 borderRadius: BorderRadius.circular(30),
                 border: Border.all(
-                  color: Colors.white.withOpacity(0.5),
+                  color: Colors.white.withOpacity(0.2),
                   width: 1.5,
                 ),
                 boxShadow: [
                   BoxShadow(
-                    color: Colors.black.withOpacity(0.08),
+                    color: Colors.black.withOpacity(0.3),
                     blurRadius: 30,
                     spreadRadius: 0,
                     offset: const Offset(0, 10),
                   ),
-                  BoxShadow(
-                    color: Colors.purple.withOpacity(0.05),
-                    blurRadius: 20,
-                    spreadRadius: 5,
-                    offset: const Offset(0, 5),
-                  ),
                 ],
               ),
-              child: Row(
-                mainAxisAlignment: MainAxisAlignment.spaceEvenly,
-                children: List.generate(4, (index) {
-                  final isSelected = _currentIndex == index;
-                  return GestureDetector(
+              child: Padding(
+                padding: const EdgeInsets.symmetric(horizontal: 20),
+                child: Row(
+                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                  children: List.generate(4, (index) {
+                    final isSelected = _currentIndex == index;
+                    return GestureDetector(
                     onTap: () {
                       if (index == _currentIndex) return;
                       HapticFeedback.selectionClick();
@@ -95,26 +94,16 @@ class _ClientMainPageState extends State<ClientMainPage> {
                     child: AnimatedContainer(
                       duration: const Duration(milliseconds: 300),
                       curve: Curves.easeOutCubic,
-                      padding: EdgeInsets.symmetric(
-                        horizontal: isSelected ? 18 : 12,
-                        vertical: 10,
-                      ),
+                      padding: const EdgeInsets.all(10),
                       decoration: BoxDecoration(
-                        gradient: isSelected
-                            ? LinearGradient(
-                                begin: Alignment.topLeft,
-                                end: Alignment.bottomRight,
-                                colors: [
-                                  Colors.purple.shade400,
-                                  Colors.blue.shade600,
-                                ],
-                              )
-                            : null,
-                        borderRadius: BorderRadius.circular(20),
+                        color: isSelected
+                            ? Colors.white
+                            : Colors.transparent,
+                        borderRadius: BorderRadius.circular(16),
                         boxShadow: isSelected
                             ? [
                                 BoxShadow(
-                                  color: Colors.purple.withOpacity(0.35),
+                                  color: Colors.white.withOpacity(0.3),
                                   blurRadius: 15,
                                   spreadRadius: 0,
                                   offset: const Offset(0, 5),
@@ -122,33 +111,17 @@ class _ClientMainPageState extends State<ClientMainPage> {
                               ]
                             : null,
                       ),
-                      child: Row(
-                        mainAxisSize: MainAxisSize.min,
-                        children: [
-                          Icon(
-                            isSelected ? _icons[index] : _outlinedIcons[index],
-                            color: isSelected
-                                ? Colors.white
-                                : Colors.grey.shade500,
-                            size: 24,
-                          ),
-                          if (isSelected) ...[
-                            const SizedBox(width: 8),
-                            Text(
-                              _labels[index],
-                              style: const TextStyle(
-                                color: Colors.white,
-                                fontWeight: FontWeight.w700,
-                                fontSize: 13,
-                                letterSpacing: 0.3,
-                              ),
-                            ),
-                          ],
-                        ],
+                      child: Icon(
+                        isSelected ? _icons[index] : _outlinedIcons[index],
+                        color: isSelected
+                            ? const Color(0xFF1a1a3e)
+                            : Colors.white.withOpacity(0.6),
+                        size: 24,
                       ),
                     ),
                   );
                 }),
+                ),
               ),
             ),
           ),

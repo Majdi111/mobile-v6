@@ -904,6 +904,7 @@ class _ProviderDashboardState extends State<ProviderDashboard> {
                                 children: [
                                   ClientNameWidget(
                                     clientId: data['client_id'] ?? '',
+                                    clientName: data['client_name'],
                                     style: const TextStyle(
                                       fontSize: 16,
                                       fontWeight: FontWeight.w700,
@@ -1289,6 +1290,7 @@ class _ProviderDashboardState extends State<ProviderDashboard> {
                                 children: [
                                   ClientNameWidget(
                                     clientId: data['client_id'] ?? '',
+                                    clientName: data['client_name'],
                                     style: const TextStyle(
                                       fontSize: 16,
                                       fontWeight: FontWeight.w700,

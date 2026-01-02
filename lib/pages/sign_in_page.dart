@@ -370,6 +370,7 @@ class _SignInPageState extends State<SignInPage>
                       const SizedBox(height: 28),
                       // Send Button with Unified Hover
                       _HoverButton(
+                        userType: userType,
                         onPressed: () async {
                           final email = emailResetController
                               .text
@@ -422,6 +423,21 @@ class _SignInPageState extends State<SignInPage>
                                     emailResetController
                                         .dispose();
 
+                                    // Color scheme for success dialog
+                                    List<Color> successGradientColors = userType == 'client'
+                                        ? [
+                                            Color(0xFF1a1a3e),
+                                            Color(0xFF16213e),
+                                            Color(0xFF0f3460),
+                                            Color(0xFF533483),
+                                          ]
+                                        : [
+                                            Color(0xFF0a2e1f),
+                                            Color(0xFF0f3d2a),
+                                            Color(0xFF155a4d),
+                                            Color(0xFF1a7561),
+                                          ];
+
                                     showDialog(
                                       context: context,
                                       builder:
@@ -444,16 +460,7 @@ class _SignInPageState extends State<SignInPage>
                                                   .topLeft,
                                               end: Alignment
                                                   .bottomRight,
-                                              colors: [
-                                                Color(
-                                                    0xFF1a1a3e),
-                                                Color(
-                                                    0xFF16213e),
-                                                Color(
-                                                    0xFF0f3460),
-                                                Color(
-                                                    0xFF533483),
-                                              ],
+                                              colors: successGradientColors,
                                               stops: [
                                                 0.0,
                                                 0.3,
@@ -536,6 +543,7 @@ class _SignInPageState extends State<SignInPage>
                                                 height: 24,
                                               ),
                                               _HoverButton(
+                                                userType: userType,
                                                 onPressed: () =>
                                                     Navigator.of(
                                                         successContext)
@@ -544,11 +552,13 @@ class _SignInPageState extends State<SignInPage>
                                                   'Back to Sign In',
                                                   style:
                                                       TextStyle(
+                                                    fontSize: 18,
                                                     fontWeight:
                                                         FontWeight
-                                                            .w700,
+                                                            .w800,
+                                                    color: Colors.white,
                                                     letterSpacing:
-                                                        0.3,
+                                                        0.6,
                                                   ),
                                                 ),
                                               ),
@@ -583,27 +593,14 @@ class _SignInPageState extends State<SignInPage>
                                   }
                                 }
                               },
-                              child: Row(
-                                mainAxisAlignment:
-                                    MainAxisAlignment.center,
-                                children: [
-                                  Icon(
-                                    Icons.send_rounded,
-                                    color: Colors.white,
-                                    size: 18,
-                                  ),
-                                  const SizedBox(width: 8),
-                                  Text(
-                                    'Send Reset Link',
-                                    style: TextStyle(
-                                      fontSize: 16,
-                                      fontWeight:
-                                          FontWeight.w700,
-                                      color: Colors.white,
-                                      letterSpacing: 0.5,
-                                    ),
-                                  ),
-                                ],
+                              child: Text(
+                                'Send Reset Link',
+                                style: TextStyle(
+                                  fontSize: 18,
+                                  fontWeight: FontWeight.w800,
+                                  color: Colors.white,
+                                  letterSpacing: 0.6,
+                                ),
                               ),
                       ),
                     ],

@@ -38,10 +38,12 @@ class _AccountPageState extends State<AccountPage> {
                       begin: Alignment.topLeft,
                       end: Alignment.bottomRight,
                       colors: [
-                        Color(0xFF667EEA),
-                        Color(0xFF764BA2),
-                        Color(0xFFF093FB),
+                        Color(0xFF0a0a1a),
+                        Color(0xFF12122a),
+                        Color(0xFF1a1a3e),
+                        Color(0xFF251a4a),
                       ],
+                      stops: [0.0, 0.3, 0.6, 1.0],
                     ),
                     borderRadius: const BorderRadius.only(
                       bottomLeft: Radius.circular(28),
@@ -121,10 +123,12 @@ class _AccountPageState extends State<AccountPage> {
                         begin: Alignment.topLeft,
                         end: Alignment.bottomRight,
                         colors: [
-                          Color(0xFF667EEA),
-                          Color(0xFF764BA2),
-                          Color(0xFFF093FB),
+                          Color(0xFF0a0a1a),
+                          Color(0xFF12122a),
+                          Color(0xFF1a1a3e),
+                          Color(0xFF251a4a),
                         ],
+                        stops: [0.0, 0.3, 0.6, 1.0],
                       ),
                       borderRadius: const BorderRadius.only(
                         bottomLeft: Radius.circular(32),
@@ -132,7 +136,7 @@ class _AccountPageState extends State<AccountPage> {
                       ),
                       boxShadow: [
                         BoxShadow(
-                          color: const Color(0xFF667EEA).withOpacity(0.4),
+                          color: Colors.black.withOpacity(0.3),
                           blurRadius: 20,
                           spreadRadius: 2,
                           offset: const Offset(0, 10),
@@ -282,8 +286,8 @@ class _AccountPageState extends State<AccountPage> {
                 begin: Alignment.topLeft,
                 end: Alignment.bottomRight,
                 colors: [
-                  const Color(0xFF667EEA).withOpacity(0.1),
-                  const Color(0xFF764BA2).withOpacity(0.05),
+                  const Color(0xFF1a1a3e).withOpacity(0.3),
+                  const Color(0xFF251a4a).withOpacity(0.15),
                 ],
               ),
               borderRadius: const BorderRadius.only(
@@ -297,12 +301,12 @@ class _AccountPageState extends State<AccountPage> {
                   padding: const EdgeInsets.all(10),
                   decoration: BoxDecoration(
                     gradient: const LinearGradient(
-                      colors: [Color(0xFF667EEA), Color(0xFF764BA2)],
+                      colors: [Color(0xFF00F2FE), Color(0xFF4FACFE)],
                     ),
                     borderRadius: BorderRadius.circular(12),
                     boxShadow: [
                       BoxShadow(
-                        color: const Color(0xFF667EEA).withOpacity(0.3),
+                        color: const Color(0xFF00F2FE).withOpacity(0.3),
                         blurRadius: 8,
                         offset: const Offset(0, 2),
                       ),
@@ -431,8 +435,8 @@ class _AccountPageState extends State<AccountPage> {
                 begin: Alignment.topLeft,
                 end: Alignment.bottomRight,
                 colors: [
-                  const Color(0xFF764BA2).withOpacity(0.1),
-                  const Color(0xFFF093FB).withOpacity(0.05),
+                  const Color(0xFF1a1a3e).withOpacity(0.3),
+                  const Color(0xFF251a4a).withOpacity(0.15),
                 ],
               ),
               borderRadius: const BorderRadius.only(
@@ -446,12 +450,12 @@ class _AccountPageState extends State<AccountPage> {
                   padding: const EdgeInsets.all(10),
                   decoration: BoxDecoration(
                     gradient: const LinearGradient(
-                      colors: [Color(0xFF764BA2), Color(0xFFF093FB)],
+                      colors: [Color(0xFF00F2FE), Color(0xFF4FACFE)],
                     ),
                     borderRadius: BorderRadius.circular(12),
                     boxShadow: [
                       BoxShadow(
-                        color: const Color(0xFF764BA2).withOpacity(0.3),
+                        color: const Color(0xFF00F2FE).withOpacity(0.3),
                         blurRadius: 8,
                         offset: const Offset(0, 2),
                       ),

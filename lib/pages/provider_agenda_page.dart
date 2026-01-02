@@ -669,6 +669,7 @@ class _ProviderAgendaPageState extends State<ProviderAgendaPage> {
                       children: [
                         ClientNameWidget(
                           clientId: booking.clientId,
+                          clientName: booking.clientName,
                           style: const TextStyle(
                             fontSize: 18,
                             fontWeight: FontWeight.bold,
@@ -889,6 +890,7 @@ class _ProviderAgendaPageState extends State<ProviderAgendaPage> {
                     children: [
                       ClientNameWidget(
                         clientId: booking.clientId,
+                        clientName: booking.clientName,
                         style: const TextStyle(
                           fontSize: 16,
                           fontWeight: FontWeight.bold,
@@ -1033,6 +1035,7 @@ class _ProviderAgendaPageState extends State<ProviderAgendaPage> {
                     children: [
                       ClientNameWidget(
                         clientId: booking.clientId,
+                        clientName: booking.clientName,
                         style: const TextStyle(
                           fontSize: 16,
                           fontWeight: FontWeight.bold,
@@ -1156,6 +1159,7 @@ class _ProviderAgendaPageState extends State<ProviderAgendaPage> {
                   Expanded(
                     child: ClientNameWidget(
                       clientId: booking.clientId,
+                      clientName: booking.clientName,
                       style: const TextStyle(
                         fontSize: 16,
                         fontWeight: FontWeight.w600,

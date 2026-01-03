@@ -58,8 +58,8 @@ class _ProviderMainPageState extends State<ProviderMainPage> {
                   begin: Alignment.topLeft,
                   end: Alignment.bottomRight,
                   colors: [
-                    Color(0xFF0D9488),
-                    Color(0xFF14B8A6),
+                    Color(0xFF064e3b),
+                    Color(0xFF047857),
                   ],
                 ),
                 borderRadius: BorderRadius.circular(30),
@@ -69,7 +69,7 @@ class _ProviderMainPageState extends State<ProviderMainPage> {
                 ),
                 boxShadow: [
                   BoxShadow(
-                    color: const Color(0xFF0D9488).withOpacity(0.35),
+                    color: const Color(0xFF064e3b).withOpacity(0.35),
                     blurRadius: 30,
                     spreadRadius: 0,
                     offset: const Offset(0, 10),
@@ -83,42 +83,40 @@ class _ProviderMainPageState extends State<ProviderMainPage> {
                   children: List.generate(4, (index) {
                     final isSelected = _currentIndex == index;
                     return GestureDetector(
-                    onTap: () {
-                      if (index == _currentIndex) return;
-                      HapticFeedback.selectionClick();
-                      setState(() => _currentIndex = index);
-                    },
-                    behavior: HitTestBehavior.opaque,
-                    child: AnimatedContainer(
-                      duration: const Duration(milliseconds: 300),
-                      curve: Curves.easeOutCubic,
-                      padding: const EdgeInsets.all(10),
-                      decoration: BoxDecoration(
-                        color: isSelected
-                            ? Colors.white
-                            : Colors.transparent,
-                        borderRadius: BorderRadius.circular(16),
-                        boxShadow: isSelected
-                            ? [
-                                BoxShadow(
-                                  color: Colors.white.withOpacity(0.3),
-                                  blurRadius: 15,
-                                  spreadRadius: 0,
-                                  offset: const Offset(0, 5),
-                                ),
-                              ]
-                            : null,
+                      onTap: () {
+                        if (index == _currentIndex) return;
+                        HapticFeedback.selectionClick();
+                        setState(() => _currentIndex = index);
+                      },
+                      behavior: HitTestBehavior.opaque,
+                      child: AnimatedContainer(
+                        duration: const Duration(milliseconds: 300),
+                        curve: Curves.easeOutCubic,
+                        padding: const EdgeInsets.all(10),
+                        decoration: BoxDecoration(
+                          color: isSelected ? Colors.white : Colors.transparent,
+                          borderRadius: BorderRadius.circular(16),
+                          boxShadow: isSelected
+                              ? [
+                                  BoxShadow(
+                                    color: Colors.white.withOpacity(0.3),
+                                    blurRadius: 15,
+                                    spreadRadius: 0,
+                                    offset: const Offset(0, 5),
+                                  ),
+                                ]
+                              : null,
+                        ),
+                        child: Icon(
+                          isSelected ? _icons[index] : _outlinedIcons[index],
+                          color: isSelected
+                              ? const Color(0xFF047857)
+                              : Colors.white.withOpacity(0.6),
+                          size: 24,
+                        ),
                       ),
-                      child: Icon(
-                        isSelected ? _icons[index] : _outlinedIcons[index],
-                        color: isSelected
-                            ? const Color(0xFF0D9488)
-                            : Colors.white.withOpacity(0.6),
-                        size: 24,
-                      ),
-                    ),
-                  );
-                }),
+                    );
+                  }),
                 ),
               ),
             ),

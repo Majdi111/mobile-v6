@@ -759,12 +759,31 @@ class _ClientDashboardState extends State<ClientDashboard>
       decoration: BoxDecoration(
         color: Colors.white,
         borderRadius: BorderRadius.circular(20),
+        border: Border.all(
+          color: color.withValues(alpha: 0.3),
+          width: 1.5,
+        ),
         boxShadow: [
+          // Soft ambient shadow
           BoxShadow(
-            color: color.withValues(alpha: 0.15),
-            blurRadius: 15,
+            color: Colors.black.withValues(alpha: 0.08),
+            blurRadius: 22,
+            spreadRadius: 2,
+            offset: const Offset(0, 10),
+          ),
+          // Colored accent shadow
+          BoxShadow(
+            color: color.withValues(alpha: 0.18),
+            blurRadius: 14,
+            spreadRadius: 1,
+            offset: const Offset(0, 6),
+          ),
+          // Inner definition shadow
+          BoxShadow(
+            color: Colors.black.withValues(alpha: 0.03),
+            blurRadius: 6,
             spreadRadius: 0,
-            offset: const Offset(0, 5),
+            offset: const Offset(0, 2),
           ),
         ],
       ),
@@ -809,15 +828,30 @@ class _ClientDashboardState extends State<ClientDashboard>
         color: Colors.white,
         borderRadius: BorderRadius.circular(24),
         border: Border.all(
-          color: const Color(0xFF667EEA).withValues(alpha: 0.2),
-          width: 2,
+          color: const Color(0xFF667EEA).withValues(alpha: 0.4),
+          width: 2.5,
         ),
         boxShadow: [
+          // Soft ambient shadow
           BoxShadow(
-            color: const Color(0xFF667EEA).withValues(alpha: 0.08),
-            blurRadius: 20,
-            spreadRadius: 0,
+            color: Colors.black.withValues(alpha: 0.08),
+            blurRadius: 25,
+            spreadRadius: 3,
+            offset: const Offset(0, 12),
+          ),
+          // Colored accent shadow
+          BoxShadow(
+            color: const Color(0xFF667EEA).withValues(alpha: 0.2),
+            blurRadius: 15,
+            spreadRadius: 1,
             offset: const Offset(0, 8),
+          ),
+          // Inner highlight for depth
+          BoxShadow(
+            color: Colors.black.withValues(alpha: 0.04),
+            blurRadius: 8,
+            spreadRadius: 0,
+            offset: const Offset(0, 3),
           ),
         ],
       ),
@@ -1000,15 +1034,30 @@ class _ClientDashboardState extends State<ClientDashboard>
         color: Colors.white,
         borderRadius: BorderRadius.circular(24),
         border: Border.all(
-          color: const Color(0xFFF093FB).withValues(alpha: 0.2),
-          width: 2,
+          color: const Color(0xFFF093FB).withValues(alpha: 0.4),
+          width: 2.5,
         ),
         boxShadow: [
+          // Soft ambient shadow
           BoxShadow(
-            color: const Color(0xFFF093FB).withValues(alpha: 0.08),
-            blurRadius: 20,
-            spreadRadius: 0,
+            color: Colors.black.withValues(alpha: 0.08),
+            blurRadius: 25,
+            spreadRadius: 3,
+            offset: const Offset(0, 12),
+          ),
+          // Colored accent shadow
+          BoxShadow(
+            color: const Color(0xFFF093FB).withValues(alpha: 0.2),
+            blurRadius: 15,
+            spreadRadius: 1,
             offset: const Offset(0, 8),
+          ),
+          // Inner highlight for depth
+          BoxShadow(
+            color: Colors.black.withValues(alpha: 0.04),
+            blurRadius: 8,
+            spreadRadius: 0,
+            offset: const Offset(0, 3),
           ),
         ],
       ),
@@ -1294,15 +1343,30 @@ class _ClientDashboardState extends State<ClientDashboard>
         color: Colors.white,
         borderRadius: BorderRadius.circular(24),
         border: Border.all(
-          color: const Color(0xFF11998E).withValues(alpha: 0.2),
-          width: 2,
+          color: const Color(0xFF11998E).withValues(alpha: 0.4),
+          width: 2.5,
         ),
         boxShadow: [
+          // Soft ambient shadow
           BoxShadow(
-            color: const Color(0xFF11998E).withValues(alpha: 0.08),
-            blurRadius: 20,
-            spreadRadius: 0,
+            color: Colors.black.withValues(alpha: 0.08),
+            blurRadius: 25,
+            spreadRadius: 3,
+            offset: const Offset(0, 12),
+          ),
+          // Colored accent shadow
+          BoxShadow(
+            color: const Color(0xFF11998E).withValues(alpha: 0.2),
+            blurRadius: 15,
+            spreadRadius: 1,
             offset: const Offset(0, 8),
+          ),
+          // Inner highlight for depth
+          BoxShadow(
+            color: Colors.black.withValues(alpha: 0.04),
+            blurRadius: 8,
+            spreadRadius: 0,
+            offset: const Offset(0, 3),
           ),
         ],
       ),
@@ -1484,15 +1548,30 @@ class _ClientDashboardState extends State<ClientDashboard>
             color: Colors.white,
             borderRadius: BorderRadius.circular(24),
             border: Border.all(
-              color: const Color(0xFFFF416C).withValues(alpha: 0.2),
-              width: 2,
+              color: const Color(0xFFFF416C).withValues(alpha: 0.4),
+              width: 2.5,
             ),
             boxShadow: [
+              // Soft ambient shadow
               BoxShadow(
-                color: const Color(0xFFFF416C).withValues(alpha: 0.08),
-                blurRadius: 20,
-                spreadRadius: 0,
+                color: Colors.black.withValues(alpha: 0.08),
+                blurRadius: 25,
+                spreadRadius: 3,
+                offset: const Offset(0, 12),
+              ),
+              // Colored accent shadow
+              BoxShadow(
+                color: const Color(0xFFFF416C).withValues(alpha: 0.2),
+                blurRadius: 15,
+                spreadRadius: 1,
                 offset: const Offset(0, 8),
+              ),
+              // Inner highlight for depth
+              BoxShadow(
+                color: Colors.black.withValues(alpha: 0.04),
+                blurRadius: 8,
+                spreadRadius: 0,
+                offset: const Offset(0, 3),
               ),
             ],
           ),
@@ -1679,15 +1758,30 @@ class _ClientDashboardState extends State<ClientDashboard>
         color: Colors.white,
         borderRadius: BorderRadius.circular(24),
         border: Border.all(
-          color: const Color(0xFF4FACFE).withValues(alpha: 0.2),
-          width: 2,
+          color: const Color(0xFF4FACFE).withValues(alpha: 0.4),
+          width: 2.5,
         ),
         boxShadow: [
+          // Soft ambient shadow
           BoxShadow(
-            color: const Color(0xFF4FACFE).withValues(alpha: 0.08),
-            blurRadius: 20,
-            spreadRadius: 0,
+            color: Colors.black.withValues(alpha: 0.08),
+            blurRadius: 25,
+            spreadRadius: 3,
+            offset: const Offset(0, 12),
+          ),
+          // Colored accent shadow
+          BoxShadow(
+            color: const Color(0xFF4FACFE).withValues(alpha: 0.2),
+            blurRadius: 15,
+            spreadRadius: 1,
             offset: const Offset(0, 8),
+          ),
+          // Inner highlight for depth
+          BoxShadow(
+            color: Colors.black.withValues(alpha: 0.04),
+            blurRadius: 8,
+            spreadRadius: 0,
+            offset: const Offset(0, 3),
           ),
         ],
       ),

@@ -17,7 +17,8 @@ class CreateBookingPage extends StatefulWidget {
   State<CreateBookingPage> createState() => _CreateBookingPageState();
 }
 
-class _CreateBookingPageState extends State<CreateBookingPage> {
+class _CreateBookingPageState extends State<CreateBookingPage>
+    with TickerProviderStateMixin {
   final AuthController _authController = AuthController();
   final BookingController _bookingController = BookingController();
   final FirebaseFirestore _db = FirebaseFirestore.instance;
@@ -25,26 +26,79 @@ class _CreateBookingPageState extends State<CreateBookingPage> {
 
   int _currentStep = 0;
   String _searchQuery = '';
-  
+
   // Step 1: Provider Selection
   Map<String, dynamic>? _selectedProvider;
   List<Map<String, dynamic>> _selectedServices = [];
-  
+
   // Step 2: Date Selection
   DateTime? _selectedDate;
-  
+
   // Step 3: Time Selection
-  String?  _selectedTime;
+  String? _selectedTime;
   List<String> _availableTimeSlots = [];
-  
+
   bool _isLoading = false;
   bool _isPreselected = false;
+
+  // Animation controllers
+  late AnimationController _stepAnimationController;
+  late AnimationController _contentAnimationController;
+  late Animation<double> _fadeAnimation;
+  late Animation<Offset> _slideAnimation;
+
+  final List<Map<String, dynamic>> _steps = [
+    {
+      'icon': Icons.person_search_rounded,
+      'title': 'Provider',
+      'subtitle': 'Select provider & services'
+    },
+    {
+      'icon': Icons.calendar_month_rounded,
+      'title': 'Date',
+      'subtitle': 'Choose your date'
+    },
+    {
+      'icon': Icons.access_time_rounded,
+      'title': 'Time',
+      'subtitle': 'Pick a time slot'
+    },
+    {
+      'icon': Icons.check_circle_rounded,
+      'title': 'Confirm',
+      'subtitle': 'Review & book'
+    },
+  ];
 
   @override
   void initState() {
     super.initState();
+
+    // Initialize animation controllers
+    _stepAnimationController = AnimationController(
+      duration: const Duration(milliseconds: 300),
+      vsync: this,
+    );
+    _contentAnimationController = AnimationController(
+      duration: const Duration(milliseconds: 400),
+      vsync: this,
+    );
+
+    _fadeAnimation = Tween<double>(begin: 0.0, end: 1.0).animate(
+      CurvedAnimation(
+          parent: _contentAnimationController, curve: Curves.easeOutCubic),
+    );
+    _slideAnimation = Tween<Offset>(
+      begin: const Offset(0.05, 0),
+      end: Offset.zero,
+    ).animate(CurvedAnimation(
+        parent: _contentAnimationController, curve: Curves.easeOutCubic));
+
+    _contentAnimationController.forward();
+
     // Set preselected provider if provided
-    if (widget.preselectedProviderId != null && widget.preselectedProviderData != null) {
+    if (widget.preselectedProviderId != null &&
+        widget.preselectedProviderData != null) {
       _selectedProvider = {
         'id': widget.preselectedProviderId,
         ...widget.preselectedProviderData!,
@@ -57,43 +111,48 @@ class _CreateBookingPageState extends State<CreateBookingPage> {
   @override
   void dispose() {
     _searchController.dispose();
+    _stepAnimationController.dispose();
+    _contentAnimationController.dispose();
     super.dispose();
   }
-  
+
   // Calculate total duration and price
   int get _totalDuration {
-    return _selectedServices.fold(0, (sum, service) => sum + (service['duration'] as int? ?? 0));
+    return _selectedServices.fold(
+        0, (sum, service) => sum + (service['duration'] as int? ?? 0));
   }
-  
+
   double get _totalPrice {
-    return _selectedServices.fold(0.0, (sum, service) => sum + (service['price'] as num? ?? 0).toDouble());
+    return _selectedServices.fold(0.0,
+        (sum, service) => sum + (service['price'] as num? ?? 0).toDouble());
   }
 
   // Generate time slots based on provider's working hours
   List<String> _generateTimeSlots() {
     if (_selectedProvider == null) return [];
-    
+
     final startingHour = _selectedProvider!['starting_hour'] as int?;
     final closingHour = _selectedProvider!['closing_hour'] as int?;
-    
+
     // Only generate time slots if provider has working hours set
     if (startingHour == null || closingHour == null) return [];
-    
+
     List<String> slots = [];
     for (int hour = startingHour; hour < closingHour; hour++) {
       slots.add('${hour.toString().padLeft(2, '0')}:00');
     }
-    
+
     return slots;
   }
 
   @override
   void didChangeDependencies() {
     super.didChangeDependencies();
-    
+
     // Check if provider data was passed as arguments
     if (!_isPreselected) {
-      final args = ModalRoute.of(context)?.settings.arguments as Map<String, dynamic>?;
+      final args =
+          ModalRoute.of(context)?.settings.arguments as Map<String, dynamic>?;
       if (args != null && args.containsKey('providerId')) {
         setState(() {
           _selectedProvider = {
@@ -111,83 +170,373 @@ class _CreateBookingPageState extends State<CreateBookingPage> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      appBar: AppBar(
-        title: const Text('Create New Booking'),
-        backgroundColor: Colors.blue,
-        foregroundColor: Colors.white,
+      backgroundColor: const Color(0xFFF8FAFC),
+      body: Column(
+        children: [
+          // Modern Header with Step Indicators
+          _buildHeader(),
+
+          // Step Content
+          Expanded(
+            child: FadeTransition(
+              opacity: _fadeAnimation,
+              child: SlideTransition(
+                position: _slideAnimation,
+                child: _buildStepContent(),
+              ),
+            ),
+          ),
+
+          // Bottom Navigation Buttons
+          _buildBottomNavigation(),
+        ],
       ),
-      body: Stepper(
-        currentStep: _currentStep,
-        onStepContinue: _onStepContinue,
-        onStepCancel: _onStepCancel,
-        controlsBuilder: (context, details) {
-          return Padding(
-            padding: const EdgeInsets.only(top: 16),
-            child: Row(
-              children: [
-                if (_currentStep < 3)
-                  ElevatedButton(
-                    onPressed: details.onStepContinue,
-                    style:  ElevatedButton.styleFrom(
-                      backgroundColor: Colors.blue,
-                      foregroundColor:  Colors.white,
+    );
+  }
+
+  Widget _buildHeader() {
+    return Container(
+      decoration: const BoxDecoration(
+        gradient: LinearGradient(
+          begin: Alignment.topLeft,
+          end: Alignment.bottomRight,
+          colors: [
+            Color(0xFF0a0a1a),
+            Color(0xFF12122a),
+            Color(0xFF1a1a3e),
+            Color(0xFF251a4a),
+          ],
+          stops: [0.0, 0.3, 0.6, 1.0],
+        ),
+        borderRadius: BorderRadius.only(
+          bottomLeft: Radius.circular(32),
+          bottomRight: Radius.circular(32),
+        ),
+      ),
+      child: SafeArea(
+        bottom: false,
+        child: Padding(
+          padding: const EdgeInsets.fromLTRB(16, 8, 16, 24),
+          child: Column(
+            children: [
+              // App Bar Row
+              Row(
+                children: [
+                  IconButton(
+                    onPressed: () => Navigator.pop(context),
+                    icon: Container(
+                      padding: const EdgeInsets.all(8),
+                      decoration: BoxDecoration(
+                        color: Colors.white.withOpacity(0.15),
+                        borderRadius: BorderRadius.circular(12),
+                      ),
+                      child: const Icon(
+                        Icons.arrow_back_rounded,
+                        color: Colors.white,
+                        size: 20,
+                      ),
                     ),
-                    child: Text(_currentStep == 2 ? 'Continue' : 'Next'),
                   ),
-                if (_currentStep == 3)
-                  ElevatedButton(
-                    onPressed: _isLoading ? null : _confirmBooking,
-                    style: ElevatedButton.styleFrom(
-                      backgroundColor: Colors.green,
-                      foregroundColor:  Colors.white,
+                  const Expanded(
+                    child: Text(
+                      'Book Appointment',
+                      textAlign: TextAlign.center,
+                      style: TextStyle(
+                        fontSize: 20,
+                        fontWeight: FontWeight.w700,
+                        color: Colors.white,
+                        letterSpacing: 0.5,
+                      ),
                     ),
-                    child: _isLoading
-                        ? const SizedBox(
-                            width: 20,
-                            height: 20,
-                            child: CircularProgressIndicator(
-                              strokeWidth: 2,
-                              color: Colors.white,
-                            ),
-                          )
-                        : const Text('Confirm Booking'),
                   ),
-                const SizedBox(width: 12),
-                if (_currentStep > 0)
-                  TextButton(
-                    onPressed:  details.onStepCancel,
-                    child: const Text('Back'),
-                  ),
-              ],
+                  const SizedBox(width: 48),
+                ],
+              ),
+              const SizedBox(height: 24),
+
+              // Horizontal Step Indicators
+              _buildHorizontalStepIndicators(),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+
+  Widget _buildHorizontalStepIndicators() {
+    return Row(
+      children: List.generate(_steps.length * 2 - 1, (index) {
+        if (index.isOdd) {
+          // Connector line
+          final stepIndex = index ~/ 2;
+          final isCompleted = stepIndex < _currentStep;
+          return Expanded(
+            child: AnimatedContainer(
+              duration: const Duration(milliseconds: 300),
+              height: 3,
+              margin: const EdgeInsets.symmetric(horizontal: 4),
+              decoration: BoxDecoration(
+                borderRadius: BorderRadius.circular(2),
+                gradient: isCompleted
+                    ? const LinearGradient(
+                        colors: [Color(0xFF667EEA), Color(0xFF64FFDA)],
+                      )
+                    : null,
+                color: isCompleted ? null : Colors.white.withOpacity(0.2),
+              ),
             ),
           );
-        },
-        steps: [
-          Step(
-            title: const Text('Select Provider & Services'),
-            content: _buildProviderSelection(),
-            isActive: _currentStep >= 0,
-            state: _currentStep > 0 ? StepState.complete : StepState.indexed,
+        } else {
+          // Step indicator
+          final stepIndex = index ~/ 2;
+          return _buildStepIndicator(stepIndex);
+        }
+      }),
+    );
+  }
+
+  Widget _buildStepIndicator(int index) {
+    final isActive = index == _currentStep;
+    final isCompleted = index < _currentStep;
+    final step = _steps[index];
+
+    return GestureDetector(
+      onTap: () {
+        if (index < _currentStep) {
+          _animateToStep(index);
+        }
+      },
+      child: AnimatedContainer(
+        duration: const Duration(milliseconds: 300),
+        curve: Curves.easeOutCubic,
+        child: Column(
+          children: [
+            AnimatedContainer(
+              duration: const Duration(milliseconds: 300),
+              width: isActive ? 52 : 44,
+              height: isActive ? 52 : 44,
+              decoration: BoxDecoration(
+                shape: BoxShape.circle,
+                gradient: isActive || isCompleted
+                    ? const LinearGradient(
+                        begin: Alignment.topLeft,
+                        end: Alignment.bottomRight,
+                        colors: [Color(0xFF667EEA), Color(0xFF764BA2)],
+                      )
+                    : null,
+                color: !isActive && !isCompleted
+                    ? Colors.white.withOpacity(0.15)
+                    : null,
+                border: isActive
+                    ? Border.all(color: Colors.white.withOpacity(0.5), width: 2)
+                    : null,
+                boxShadow: isActive
+                    ? [
+                        BoxShadow(
+                          color: const Color(0xFF667EEA).withOpacity(0.4),
+                          blurRadius: 12,
+                          spreadRadius: 2,
+                        ),
+                      ]
+                    : null,
+              ),
+              child: Icon(
+                isCompleted ? Icons.check_rounded : step['icon'],
+                color: Colors.white,
+                size: isActive ? 24 : 20,
+              ),
+            ),
+            const SizedBox(height: 8),
+            AnimatedDefaultTextStyle(
+              duration: const Duration(milliseconds: 300),
+              style: TextStyle(
+                fontSize: isActive ? 12 : 10,
+                fontWeight: isActive ? FontWeight.w700 : FontWeight.w500,
+                color: isActive || isCompleted
+                    ? Colors.white
+                    : Colors.white.withOpacity(0.5),
+              ),
+              child: Text(step['title']),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
+  void _animateToStep(int newStep) {
+    _contentAnimationController.reverse().then((_) {
+      setState(() {
+        _currentStep = newStep;
+      });
+      _contentAnimationController.forward();
+    });
+  }
+
+  Widget _buildStepContent() {
+    return SingleChildScrollView(
+      physics: const BouncingScrollPhysics(),
+      padding: const EdgeInsets.all(20),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          // Step Title Card
+          _buildStepTitleCard(),
+          const SizedBox(height: 20),
+
+          // Step Content
+          if (_currentStep == 0) _buildProviderSelection(),
+          if (_currentStep == 1) _buildDateSelection(),
+          if (_currentStep == 2) _buildTimeSelection(),
+          if (_currentStep == 3) _buildConfirmation(),
+
+          const SizedBox(height: 100),
+        ],
+      ),
+    );
+  }
+
+  Widget _buildStepTitleCard() {
+    final step = _steps[_currentStep];
+    return Container(
+      padding: const EdgeInsets.all(16),
+      decoration: BoxDecoration(
+        gradient: LinearGradient(
+          begin: Alignment.topLeft,
+          end: Alignment.bottomRight,
+          colors: [
+            const Color(0xFF667EEA).withOpacity(0.1),
+            const Color(0xFF764BA2).withOpacity(0.05),
+          ],
+        ),
+        borderRadius: BorderRadius.circular(16),
+        border: Border.all(
+          color: const Color(0xFF667EEA).withOpacity(0.2),
+        ),
+      ),
+      child: Row(
+        children: [
+          Container(
+            padding: const EdgeInsets.all(12),
+            decoration: BoxDecoration(
+              gradient: const LinearGradient(
+                colors: [Color(0xFF667EEA), Color(0xFF764BA2)],
+              ),
+              borderRadius: BorderRadius.circular(12),
+            ),
+            child: Icon(step['icon'], color: Colors.white, size: 24),
           ),
-          Step(
-            title: const Text('Select Date'),
-            content: _buildDateSelection(),
-            isActive:  _currentStep >= 1,
-            state: _currentStep > 1 ? StepState.complete : StepState.indexed,
-          ),
-          Step(
-            title: const Text('Select Time'),
-            content: _buildTimeSelection(),
-            isActive: _currentStep >= 2,
-            state: _currentStep > 2 ? StepState.complete : StepState.indexed,
-          ),
-          Step(
-            title:  const Text('Confirm'),
-            content: _buildConfirmation(),
-            isActive: _currentStep >= 3,
-            state: _currentStep > 3 ? StepState.complete : StepState.indexed,
+          const SizedBox(width: 16),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  'Step ${_currentStep + 1} of ${_steps.length}',
+                  style: TextStyle(
+                    fontSize: 12,
+                    fontWeight: FontWeight.w600,
+                    color: const Color(0xFF667EEA),
+                  ),
+                ),
+                const SizedBox(height: 4),
+                Text(
+                  step['subtitle'],
+                  style: const TextStyle(
+                    fontSize: 16,
+                    fontWeight: FontWeight.w700,
+                    color: Color(0xFF1a1a2e),
+                  ),
+                ),
+              ],
+            ),
           ),
         ],
+      ),
+    );
+  }
+
+  Widget _buildBottomNavigation() {
+    return Container(
+      padding: const EdgeInsets.all(20),
+      decoration: BoxDecoration(
+        color: Colors.white,
+        boxShadow: [
+          BoxShadow(
+            color: Colors.black.withOpacity(0.05),
+            blurRadius: 20,
+            offset: const Offset(0, -5),
+          ),
+        ],
+      ),
+      child: SafeArea(
+        top: false,
+        child: Row(
+          children: [
+            // Back Button
+            if (_currentStep > 0)
+              Expanded(
+                child: OutlinedButton.icon(
+                  onPressed: () => _animateToStep(_currentStep - 1),
+                  icon: const Icon(Icons.arrow_back_rounded),
+                  label: const Text('Back'),
+                  style: OutlinedButton.styleFrom(
+                    foregroundColor: const Color(0xFF667EEA),
+                    side: const BorderSide(color: Color(0xFF667EEA)),
+                    padding: const EdgeInsets.symmetric(vertical: 16),
+                    shape: RoundedRectangleBorder(
+                      borderRadius: BorderRadius.circular(16),
+                    ),
+                  ),
+                ),
+              ),
+            if (_currentStep > 0) const SizedBox(width: 16),
+
+            // Next/Confirm Button
+            Expanded(
+              flex: _currentStep > 0 ? 2 : 1,
+              child: _currentStep < 3
+                  ? ElevatedButton.icon(
+                      onPressed: _onStepContinue,
+                      icon: const Icon(Icons.arrow_forward_rounded),
+                      label: const Text('Continue'),
+                      style: ElevatedButton.styleFrom(
+                        backgroundColor: const Color(0xFF667EEA),
+                        foregroundColor: Colors.white,
+                        padding: const EdgeInsets.symmetric(vertical: 16),
+                        elevation: 0,
+                        shape: RoundedRectangleBorder(
+                          borderRadius: BorderRadius.circular(16),
+                        ),
+                      ),
+                    )
+                  : ElevatedButton.icon(
+                      onPressed: _isLoading ? null : _confirmBooking,
+                      icon: _isLoading
+                          ? const SizedBox(
+                              width: 20,
+                              height: 20,
+                              child: CircularProgressIndicator(
+                                strokeWidth: 2,
+                                color: Colors.white,
+                              ),
+                            )
+                          : const Icon(Icons.check_circle_rounded),
+                      label:
+                          Text(_isLoading ? 'Booking...' : 'Confirm Booking'),
+                      style: ElevatedButton.styleFrom(
+                        backgroundColor: const Color(0xFF10B981),
+                        foregroundColor: Colors.white,
+                        padding: const EdgeInsets.symmetric(vertical: 16),
+                        elevation: 0,
+                        shape: RoundedRectangleBorder(
+                          borderRadius: BorderRadius.circular(16),
+                        ),
+                      ),
+                    ),
+            ),
+          ],
+        ),
       ),
     );
   }
@@ -196,10 +545,21 @@ class _CreateBookingPageState extends State<CreateBookingPage> {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        // Search Bar
+        // Modern Search Bar
         if (!_isPreselected)
-          Padding(
-            padding: const EdgeInsets.only(bottom: 16),
+          Container(
+            margin: const EdgeInsets.only(bottom: 20),
+            decoration: BoxDecoration(
+              color: Colors.white,
+              borderRadius: BorderRadius.circular(20),
+              boxShadow: [
+                BoxShadow(
+                  color: const Color(0xFF667EEA).withOpacity(0.1),
+                  blurRadius: 20,
+                  offset: const Offset(0, 4),
+                ),
+              ],
+            ),
             child: TextField(
               controller: _searchController,
               onChanged: (value) {
@@ -208,11 +568,26 @@ class _CreateBookingPageState extends State<CreateBookingPage> {
                 });
               },
               decoration: InputDecoration(
-                hintText: 'Search providers by name or email...',
-                prefixIcon: const Icon(Icons.search),
+                hintText: 'Search providers...',
+                hintStyle: TextStyle(color: Colors.grey[400], fontSize: 15),
+                prefixIcon: Container(
+                  padding: const EdgeInsets.all(12),
+                  child: Container(
+                    padding: const EdgeInsets.all(8),
+                    decoration: BoxDecoration(
+                      gradient: const LinearGradient(
+                        colors: [Color(0xFF667EEA), Color(0xFF764BA2)],
+                      ),
+                      borderRadius: BorderRadius.circular(10),
+                    ),
+                    child: const Icon(Icons.search_rounded,
+                        color: Colors.white, size: 18),
+                  ),
+                ),
                 suffixIcon: _searchQuery.isNotEmpty
                     ? IconButton(
-                        icon: const Icon(Icons.clear),
+                        icon:
+                            Icon(Icons.close_rounded, color: Colors.grey[400]),
                         onPressed: () {
                           setState(() {
                             _searchController.clear();
@@ -221,33 +596,78 @@ class _CreateBookingPageState extends State<CreateBookingPage> {
                         },
                       )
                     : null,
-                border: OutlineInputBorder(
-                  borderRadius: BorderRadius.circular(12),
-                ),
-                filled: true,
-                fillColor: Colors.grey[100],
+                border: InputBorder.none,
+                contentPadding:
+                    const EdgeInsets.symmetric(horizontal: 20, vertical: 16),
               ),
             ),
           ),
+
+        // Preselected Provider Banner
         if (_isPreselected) ...[
-          Card(
-            color: Colors.blue[50],
-            child: Padding(
-              padding: const EdgeInsets.all(12),
+          TweenAnimationBuilder<double>(
+            tween: Tween(begin: 0.0, end: 1.0),
+            duration: const Duration(milliseconds: 500),
+            builder: (context, value, child) {
+              return Transform.scale(
+                scale: 0.95 + (0.05 * value),
+                child: Opacity(opacity: value, child: child),
+              );
+            },
+            child: Container(
+              padding: const EdgeInsets.all(16),
+              decoration: BoxDecoration(
+                gradient: LinearGradient(
+                  begin: Alignment.topLeft,
+                  end: Alignment.bottomRight,
+                  colors: [
+                    const Color(0xFF667EEA).withOpacity(0.15),
+                    const Color(0xFF764BA2).withOpacity(0.1),
+                  ],
+                ),
+                borderRadius: BorderRadius.circular(20),
+                border: Border.all(
+                  color: const Color(0xFF667EEA).withOpacity(0.3),
+                ),
+              ),
               child: Row(
                 children: [
-                  const Icon(Icons.info_outline, color: Colors.blue),
+                  Container(
+                    padding: const EdgeInsets.all(10),
+                    decoration: BoxDecoration(
+                      gradient: const LinearGradient(
+                        colors: [Color(0xFF667EEA), Color(0xFF764BA2)],
+                      ),
+                      borderRadius: BorderRadius.circular(12),
+                    ),
+                    child: const Icon(Icons.check_circle_rounded,
+                        color: Colors.white, size: 20),
+                  ),
                   const SizedBox(width: 12),
                   Expanded(
-                    child: Text(
-                      'Provider preselected: ${_selectedProvider?['full_name'] ?? ''}',
-                      style: const TextStyle(
-                        fontWeight: FontWeight.w500,
-                        color: Colors.blue,
-                      ),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        const Text(
+                          'Provider Selected',
+                          style: TextStyle(
+                            fontSize: 12,
+                            fontWeight: FontWeight.w600,
+                            color: Color(0xFF667EEA),
+                          ),
+                        ),
+                        Text(
+                          _selectedProvider?['full_name'] ?? '',
+                          style: const TextStyle(
+                            fontSize: 16,
+                            fontWeight: FontWeight.w700,
+                            color: Color(0xFF1a1a2e),
+                          ),
+                        ),
+                      ],
                     ),
                   ),
-                  TextButton(
+                  TextButton.icon(
                     onPressed: () {
                       setState(() {
                         _selectedProvider = null;
@@ -255,59 +675,105 @@ class _CreateBookingPageState extends State<CreateBookingPage> {
                         _isPreselected = false;
                       });
                     },
-                    child: const Text('Change'),
+                    icon: const Icon(Icons.swap_horiz_rounded, size: 18),
+                    label: const Text('Change'),
+                    style: TextButton.styleFrom(
+                      foregroundColor: const Color(0xFF667EEA),
+                    ),
                   ),
                 ],
               ),
             ),
           ),
-          const SizedBox(height: 16),
+          const SizedBox(height: 20),
         ],
-        const Text(
-          'Choose a provider:',
-          style: TextStyle(fontSize: 16, fontWeight: FontWeight.w500),
+
+        // Section Title
+        Row(
+          children: [
+            Container(
+              width: 4,
+              height: 20,
+              decoration: BoxDecoration(
+                gradient: const LinearGradient(
+                  begin: Alignment.topCenter,
+                  end: Alignment.bottomCenter,
+                  colors: [Color(0xFF667EEA), Color(0xFF764BA2)],
+                ),
+                borderRadius: BorderRadius.circular(2),
+              ),
+            ),
+            const SizedBox(width: 10),
+            const Text(
+              'Available Providers',
+              style: TextStyle(
+                fontSize: 18,
+                fontWeight: FontWeight.w700,
+                color: Color(0xFF1a1a2e),
+              ),
+            ),
+          ],
         ),
         const SizedBox(height: 16),
+
+        // Providers List
         StreamBuilder<QuerySnapshot>(
           stream: _db.collection('providers').snapshots(),
           builder: (context, snapshot) {
             if (snapshot.connectionState == ConnectionState.waiting) {
-              return const Center(child: CircularProgressIndicator());
-            }
-
-            if (!snapshot.hasData || snapshot.data!.docs.isEmpty) {
-              return const Center(child: Text('No providers available'));
-            }
-
-            // Filter providers based on search query
-            final filteredProviders = snapshot.data!.docs.where((provider) {
-              if (_searchQuery.isEmpty) return true;
-              
-              final data = provider.data() as Map<String, dynamic>;
-              final fullName = (data['full_name'] ?? '').toString().toLowerCase();
-              final email = (data['email'] ?? '').toString().toLowerCase();
-              
-              return fullName.contains(_searchQuery) || email.contains(_searchQuery);
-            }).toList();
-
-            if (filteredProviders.isEmpty) {
               return Center(
                 child: Column(
                   mainAxisSize: MainAxisSize.min,
                   children: [
-                    Icon(Icons.search_off, size: 64, color: Colors.grey[400]),
+                    Container(
+                      padding: const EdgeInsets.all(20),
+                      decoration: BoxDecoration(
+                        color: Colors.white,
+                        borderRadius: BorderRadius.circular(20),
+                        boxShadow: [
+                          BoxShadow(
+                            color: Colors.black.withOpacity(0.05),
+                            blurRadius: 20,
+                          ),
+                        ],
+                      ),
+                      child: const CircularProgressIndicator(
+                        valueColor: AlwaysStoppedAnimation(Color(0xFF667EEA)),
+                      ),
+                    ),
                     const SizedBox(height: 16),
                     Text(
-                      'No providers found',
-                      style: TextStyle(fontSize: 16, color: Colors.grey[600]),
-                    ),
-                    const SizedBox(height: 8),
-                    Text(
-                      'Try adjusting your search',
-                      style: TextStyle(fontSize: 14, color: Colors.grey[500]),
+                      'Loading providers...',
+                      style: TextStyle(color: Colors.grey[600]),
                     ),
                   ],
                 ),
+              );
+            }
+
+            if (!snapshot.hasData || snapshot.data!.docs.isEmpty) {
+              return _buildEmptyState(
+                icon: Icons.person_off_rounded,
+                title: 'No Providers Available',
+                subtitle: 'Please check back later',
+              );
+            }
+
+            final filteredProviders = snapshot.data!.docs.where((provider) {
+              if (_searchQuery.isEmpty) return true;
+              final data = provider.data() as Map<String, dynamic>;
+              final fullName =
+                  (data['full_name'] ?? '').toString().toLowerCase();
+              final email = (data['email'] ?? '').toString().toLowerCase();
+              return fullName.contains(_searchQuery) ||
+                  email.contains(_searchQuery);
+            }).toList();
+
+            if (filteredProviders.isEmpty) {
+              return _buildEmptyState(
+                icon: Icons.search_off_rounded,
+                title: 'No Results Found',
+                subtitle: 'Try a different search term',
               );
             }
 
@@ -320,212 +786,569 @@ class _CreateBookingPageState extends State<CreateBookingPage> {
                 final data = provider.data() as Map<String, dynamic>;
                 final isSelected = _selectedProvider?['id'] == provider.id;
 
-                return Card(
-                  color: isSelected ? Colors.blue[50] : null,
-                  elevation: isSelected ? 4 : 1,
-                  child: ExpansionTile(
-                    initiallyExpanded: isSelected && _isPreselected,
-                    leading: CircleAvatar(
-                      backgroundColor: isSelected ? Colors.blue : Colors.blue[100],
-                      child: Text(
-                        _getInitial(data['full_name']),
-                        style: TextStyle(
-                          fontWeight: FontWeight.bold,
-                          color: isSelected ? Colors.white : Colors.black,
-                        ),
-                      ),
-                    ),
-                    title: Text(
-                      data['full_name'] ?? 'Provider',
-                      style: const TextStyle(fontWeight: FontWeight.w600),
-                    ),
-                    subtitle: Text(data['email'] ?? ''),
-                    trailing: isSelected
-                        ? const Icon(Icons.check_circle, color: Colors.blue)
-                        : IconButton(
-                            icon: const Icon(Icons.arrow_forward),
-                            onPressed: () {
-                              setState(() {
-                                _selectedProvider = {
-                                  'id': provider.id,
-                                  ...data,
-                                };
-                                _selectedServices = [];
-                                _availableTimeSlots = _generateTimeSlots();
-                              });
-                            },
-                          ),
-                    children: isSelected
-                        ? [
-                            StreamBuilder<QuerySnapshot>(
-                              stream: _db
-                                  .collection('services')
-                                  .where('provider_id', isEqualTo: provider.id)
-                                  .where('is_available', isEqualTo: true)
-                                  .snapshots(),
-                              builder: (context, serviceSnapshot) {
-                                if (!serviceSnapshot.hasData ||
-                                    serviceSnapshot.data!.docs.isEmpty) {
-                                  return const Padding(
-                                    padding: EdgeInsets.all(16),
-                                    child: Text('No services available'),
-                                  );
-                                }
-
-                                return Column(
-                                  crossAxisAlignment: CrossAxisAlignment.start,
-                                  children: [
-                                    Padding(
-                                      padding: const EdgeInsets.fromLTRB(16, 8, 16, 8),
-                                      child: Text(
-                                        'Select services (you can select multiple):',
-                                        style: TextStyle(
-                                          fontSize: 14,
-                                          fontWeight: FontWeight.w500,
-                                          color: Colors.grey[700],
-                                        ),
-                                      ),
-                                    ),
-                                    ListView.builder(
-                                      shrinkWrap: true,
-                                      physics: const NeverScrollableScrollPhysics(),
-                                      itemCount: serviceSnapshot.data!.docs.length,
-                                      itemBuilder: (context, serviceIndex) {
-                                        final service = serviceSnapshot.data!.docs[serviceIndex];
-                                        final serviceData = service.data() as Map<String, dynamic>;
-                                        final isServiceSelected = _selectedServices.any(
-                                          (s) => s['id'] == service.id,
-                                        );
-
-                                        return CheckboxListTile(
-                                          value: isServiceSelected,
-                                          onChanged: (checked) {
-                                            setState(() {
-                                              if (checked == true) {
-                                                _selectedServices.add({
-                                                  'id': service.id,
-                                                  ...serviceData,
-                                                });
-                                              } else {
-                                                _selectedServices.removeWhere(
-                                                  (s) => s['id'] == service.id,
-                                                );
-                                              }
-                                            });
-                                          },
-                                          title: Text(
-                                            serviceData['service_name'] ?? 'Service',
-                                            style: const TextStyle(fontSize: 14),
-                                          ),
-                                          subtitle: Text(
-                                            '${serviceData['price']} TND • ${serviceData['duration']} min',
-                                            style: const TextStyle(fontSize: 12),
-                                          ),
-                                          secondary: const Icon(Icons.cut, size: 20),
-                                          activeColor: Colors.blue,
-                                        );
-                                      },
-                                    ),
-                                    if (_selectedServices.isNotEmpty) ...[
-                                      const Divider(),
-                                      Container(
-                                        margin: const EdgeInsets.all(16),
-                                        padding: const EdgeInsets.all(12),
-                                        decoration: BoxDecoration(
-                                          color: Colors.green[50],
-                                          borderRadius: BorderRadius.circular(8),
-                                          border: Border.all(color: Colors.green[200]!),
-                                        ),
-                                        child: Column(
-                                          crossAxisAlignment: CrossAxisAlignment.start,
-                                          children: [
-                                            Row(
-                                              children: [
-                                                Icon(Icons.check_circle, color: Colors.green[700], size: 20),
-                                                const SizedBox(width: 8),
-                                                Text(
-                                                  '${_selectedServices.length} service(s) selected',
-                                                  style: TextStyle(
-                                                    fontWeight: FontWeight.bold,
-                                                    color: Colors.green[900],
-                                                  ),
-                                                ),
-                                              ],
-                                            ),
-                                            const SizedBox(height: 8),
-                                            Row(
-                                              mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                                              children: [
-                                                Text(
-                                                  'Total Duration:',
-                                                  style: TextStyle(color: Colors.grey[700]),
-                                                ),
-                                                Text(
-                                                  '$_totalDuration min',
-                                                  style: const TextStyle(fontWeight: FontWeight.bold),
-                                                ),
-                                              ],
-                                            ),
-                                            const SizedBox(height: 4),
-                                            Row(
-                                              mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                                              children: [
-                                                Text(
-                                                  'Total Price:',
-                                                  style: TextStyle(color: Colors.grey[700]),
-                                                ),
-                                                Text(
-                                                  '${_totalPrice.toStringAsFixed(2)} TND',
-                                                  style: const TextStyle(
-                                                    fontWeight: FontWeight.bold,
-                                                    color: Colors.green,
-                                                  ),
-                                                ),
-                                              ],
-                                            ),
-                                          ],
-                                        ),
-                                      ),
-                                    ],
-                                  ],
-                                );
-                              },
-                            ),
-                          ]
-                        : [],
-                  ),
+                return TweenAnimationBuilder<double>(
+                  tween: Tween(begin: 0.0, end: 1.0),
+                  duration: Duration(milliseconds: 300 + (index * 100)),
+                  builder: (context, value, child) {
+                    return Transform.translate(
+                      offset: Offset(0, 20 * (1 - value)),
+                      child: Opacity(opacity: value, child: child),
+                    );
+                  },
+                  child: _buildProviderCard(provider, data, isSelected),
                 );
               },
             );
           },
+        ),
+
+        // Selected Services Summary
+        if (_selectedServices.isNotEmpty) ...[
+          const SizedBox(height: 24),
+          _buildServicesSummaryCard(),
+        ],
+      ],
+    );
+  }
+
+  Widget _buildEmptyState({
+    required IconData icon,
+    required String title,
+    required String subtitle,
+  }) {
+    return Center(
+      child: Container(
+        padding: const EdgeInsets.all(32),
+        decoration: BoxDecoration(
+          color: Colors.white,
+          borderRadius: BorderRadius.circular(24),
+          boxShadow: [
+            BoxShadow(
+              color: Colors.black.withOpacity(0.05),
+              blurRadius: 20,
+            ),
+          ],
+        ),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Container(
+              padding: const EdgeInsets.all(16),
+              decoration: BoxDecoration(
+                color: const Color(0xFF667EEA).withOpacity(0.1),
+                shape: BoxShape.circle,
+              ),
+              child: Icon(icon, size: 48, color: const Color(0xFF667EEA)),
+            ),
+            const SizedBox(height: 16),
+            Text(
+              title,
+              style: const TextStyle(
+                fontSize: 18,
+                fontWeight: FontWeight.w700,
+                color: Color(0xFF1a1a2e),
+              ),
+            ),
+            const SizedBox(height: 8),
+            Text(
+              subtitle,
+              style: TextStyle(fontSize: 14, color: Colors.grey[600]),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
+  Widget _buildProviderCard(
+      DocumentSnapshot provider, Map<String, dynamic> data, bool isSelected) {
+    return AnimatedContainer(
+      duration: const Duration(milliseconds: 300),
+      margin: const EdgeInsets.only(bottom: 12),
+      decoration: BoxDecoration(
+        color: Colors.white,
+        borderRadius: BorderRadius.circular(20),
+        border: Border.all(
+          color: isSelected ? const Color(0xFF667EEA) : Colors.transparent,
+          width: 2,
+        ),
+        boxShadow: [
+          BoxShadow(
+            color: isSelected
+                ? const Color(0xFF667EEA).withOpacity(0.2)
+                : Colors.black.withOpacity(0.05),
+            blurRadius: isSelected ? 20 : 10,
+            offset: const Offset(0, 4),
+          ),
+        ],
+      ),
+      child: Theme(
+        data: Theme.of(context).copyWith(dividerColor: Colors.transparent),
+        child: ExpansionTile(
+          initiallyExpanded: isSelected && _isPreselected,
+          tilePadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
+          childrenPadding: EdgeInsets.zero,
+          leading: Container(
+            width: 56,
+            height: 56,
+            decoration: BoxDecoration(
+              gradient: isSelected
+                  ? const LinearGradient(
+                      colors: [Color(0xFF667EEA), Color(0xFF764BA2)],
+                    )
+                  : LinearGradient(
+                      colors: [
+                        const Color(0xFF667EEA).withOpacity(0.1),
+                        const Color(0xFF764BA2).withOpacity(0.1),
+                      ],
+                    ),
+              borderRadius: BorderRadius.circular(16),
+            ),
+            child: Center(
+              child: Text(
+                _getInitial(data['full_name']),
+                style: TextStyle(
+                  fontSize: 22,
+                  fontWeight: FontWeight.w700,
+                  color: isSelected ? Colors.white : const Color(0xFF667EEA),
+                ),
+              ),
+            ),
+          ),
+          title: Text(
+            data['full_name'] ?? 'Provider',
+            style: const TextStyle(
+              fontSize: 16,
+              fontWeight: FontWeight.w700,
+              color: Color(0xFF1a1a2e),
+            ),
+          ),
+          subtitle: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              const SizedBox(height: 4),
+              Text(
+                data['email'] ?? '',
+                style: TextStyle(fontSize: 13, color: Colors.grey[600]),
+              ),
+              if (data['specialty'] != null) ...[
+                const SizedBox(height: 4),
+                Container(
+                  padding:
+                      const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
+                  decoration: BoxDecoration(
+                    color: const Color(0xFF667EEA).withOpacity(0.1),
+                    borderRadius: BorderRadius.circular(8),
+                  ),
+                  child: Text(
+                    data['specialty'],
+                    style: const TextStyle(
+                      fontSize: 11,
+                      fontWeight: FontWeight.w600,
+                      color: Color(0xFF667EEA),
+                    ),
+                  ),
+                ),
+              ],
+            ],
+          ),
+          trailing: isSelected
+              ? Container(
+                  padding: const EdgeInsets.all(8),
+                  decoration: const BoxDecoration(
+                    gradient: LinearGradient(
+                      colors: [Color(0xFF667EEA), Color(0xFF764BA2)],
+                    ),
+                    shape: BoxShape.circle,
+                  ),
+                  child: const Icon(Icons.check_rounded,
+                      color: Colors.white, size: 20),
+                )
+              : Container(
+                  padding: const EdgeInsets.all(8),
+                  decoration: BoxDecoration(
+                    color: const Color(0xFF667EEA).withOpacity(0.1),
+                    shape: BoxShape.circle,
+                  ),
+                  child: const Icon(Icons.arrow_forward_rounded,
+                      color: Color(0xFF667EEA), size: 20),
+                ),
+          onExpansionChanged: (expanded) {
+            if (expanded && !isSelected) {
+              setState(() {
+                _selectedProvider = {'id': provider.id, ...data};
+                _selectedServices = [];
+                _availableTimeSlots = _generateTimeSlots();
+              });
+            }
+          },
+          children: isSelected ? [_buildServicesSection(provider.id)] : [],
+        ),
+      ),
+    );
+  }
+
+  Widget _buildServicesSection(String providerId) {
+    return StreamBuilder<QuerySnapshot>(
+      stream: _db
+          .collection('services')
+          .where('provider_id', isEqualTo: providerId)
+          .where('is_available', isEqualTo: true)
+          .snapshots(),
+      builder: (context, serviceSnapshot) {
+        if (!serviceSnapshot.hasData || serviceSnapshot.data!.docs.isEmpty) {
+          return Container(
+            padding: const EdgeInsets.all(20),
+            child: Center(
+              child: Text(
+                'No services available',
+                style: TextStyle(color: Colors.grey[600]),
+              ),
+            ),
+          );
+        }
+
+        return Container(
+          padding: const EdgeInsets.fromLTRB(16, 0, 16, 16),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Container(
+                padding:
+                    const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+                decoration: BoxDecoration(
+                  color: const Color(0xFF667EEA).withOpacity(0.1),
+                  borderRadius: BorderRadius.circular(10),
+                ),
+                child: Row(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    const Icon(Icons.touch_app_rounded,
+                        color: Color(0xFF667EEA), size: 16),
+                    const SizedBox(width: 8),
+                    Text(
+                      'Tap to select services',
+                      style: TextStyle(
+                        fontSize: 12,
+                        fontWeight: FontWeight.w600,
+                        color: const Color(0xFF667EEA).withOpacity(0.8),
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+              const SizedBox(height: 12),
+              ...serviceSnapshot.data!.docs.map((service) {
+                final serviceData = service.data() as Map<String, dynamic>;
+                final isServiceSelected =
+                    _selectedServices.any((s) => s['id'] == service.id);
+
+                return _buildServiceTile(
+                    service, serviceData, isServiceSelected);
+              }),
+            ],
+          ),
+        );
+      },
+    );
+  }
+
+  Widget _buildServiceTile(DocumentSnapshot service,
+      Map<String, dynamic> serviceData, bool isSelected) {
+    return GestureDetector(
+      onTap: () {
+        setState(() {
+          if (isSelected) {
+            _selectedServices.removeWhere((s) => s['id'] == service.id);
+          } else {
+            _selectedServices.add({'id': service.id, ...serviceData});
+          }
+        });
+      },
+      child: AnimatedContainer(
+        duration: const Duration(milliseconds: 200),
+        margin: const EdgeInsets.only(bottom: 8),
+        padding: const EdgeInsets.all(14),
+        decoration: BoxDecoration(
+          color: isSelected
+              ? const Color(0xFF10B981).withOpacity(0.1)
+              : const Color(0xFFF8FAFC),
+          borderRadius: BorderRadius.circular(14),
+          border: Border.all(
+            color: isSelected
+                ? const Color(0xFF10B981)
+                : Colors.grey.withOpacity(0.2),
+            width: isSelected ? 2 : 1,
+          ),
+        ),
+        child: Row(
+          children: [
+            AnimatedContainer(
+              duration: const Duration(milliseconds: 200),
+              width: 44,
+              height: 44,
+              decoration: BoxDecoration(
+                gradient: isSelected
+                    ? const LinearGradient(
+                        colors: [Color(0xFF10B981), Color(0xFF059669)],
+                      )
+                    : null,
+                color: isSelected ? null : Colors.grey.withOpacity(0.1),
+                borderRadius: BorderRadius.circular(12),
+              ),
+              child: Icon(
+                isSelected ? Icons.check_rounded : Icons.spa_rounded,
+                color: isSelected ? Colors.white : Colors.grey[600],
+                size: 22,
+              ),
+            ),
+            const SizedBox(width: 12),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    serviceData['service_name'] ?? 'Service',
+                    style: TextStyle(
+                      fontSize: 15,
+                      fontWeight: FontWeight.w600,
+                      color: isSelected
+                          ? const Color(0xFF059669)
+                          : const Color(0xFF1a1a2e),
+                    ),
+                  ),
+                  const SizedBox(height: 4),
+                  Row(
+                    children: [
+                      Icon(Icons.timer_outlined,
+                          size: 14, color: Colors.grey[500]),
+                      const SizedBox(width: 4),
+                      Text(
+                        '${serviceData['duration']} min',
+                        style: TextStyle(fontSize: 12, color: Colors.grey[600]),
+                      ),
+                    ],
+                  ),
+                ],
+              ),
+            ),
+            Container(
+              padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
+              decoration: BoxDecoration(
+                gradient: isSelected
+                    ? const LinearGradient(
+                        colors: [Color(0xFF10B981), Color(0xFF059669)],
+                      )
+                    : const LinearGradient(
+                        colors: [Color(0xFF667EEA), Color(0xFF764BA2)],
+                      ),
+                borderRadius: BorderRadius.circular(20),
+              ),
+              child: Text(
+                '${serviceData['price']} TND',
+                style: const TextStyle(
+                  fontSize: 13,
+                  fontWeight: FontWeight.w700,
+                  color: Colors.white,
+                ),
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
+  Widget _buildServicesSummaryCard() {
+    return TweenAnimationBuilder<double>(
+      tween: Tween(begin: 0.0, end: 1.0),
+      duration: const Duration(milliseconds: 400),
+      builder: (context, value, child) {
+        return Transform.scale(
+          scale: 0.95 + (0.05 * value),
+          child: Opacity(opacity: value, child: child),
+        );
+      },
+      child: Container(
+        padding: const EdgeInsets.all(20),
+        decoration: BoxDecoration(
+          gradient: const LinearGradient(
+            begin: Alignment.topLeft,
+            end: Alignment.bottomRight,
+            colors: [Color(0xFF10B981), Color(0xFF059669)],
+          ),
+          borderRadius: BorderRadius.circular(20),
+          boxShadow: [
+            BoxShadow(
+              color: const Color(0xFF10B981).withOpacity(0.3),
+              blurRadius: 20,
+              offset: const Offset(0, 8),
+            ),
+          ],
+        ),
+        child: Column(
+          children: [
+            Row(
+              children: [
+                Container(
+                  padding: const EdgeInsets.all(10),
+                  decoration: BoxDecoration(
+                    color: Colors.white.withOpacity(0.2),
+                    borderRadius: BorderRadius.circular(12),
+                  ),
+                  child: const Icon(Icons.shopping_bag_rounded,
+                      color: Colors.white, size: 24),
+                ),
+                const SizedBox(width: 12),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        '${_selectedServices.length} Service${_selectedServices.length > 1 ? 's' : ''} Selected',
+                        style: const TextStyle(
+                          fontSize: 16,
+                          fontWeight: FontWeight.w700,
+                          color: Colors.white,
+                        ),
+                      ),
+                      Text(
+                        'Ready to continue',
+                        style: TextStyle(
+                          fontSize: 12,
+                          color: Colors.white.withOpacity(0.8),
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+              ],
+            ),
+            const SizedBox(height: 16),
+            Container(
+              padding: const EdgeInsets.all(12),
+              decoration: BoxDecoration(
+                color: Colors.white.withOpacity(0.15),
+                borderRadius: BorderRadius.circular(12),
+              ),
+              child: Row(
+                mainAxisAlignment: MainAxisAlignment.spaceAround,
+                children: [
+                  _buildSummaryItem(
+                      Icons.timer_rounded, '$_totalDuration min', 'Duration'),
+                  Container(
+                      width: 1,
+                      height: 40,
+                      color: Colors.white.withOpacity(0.3)),
+                  _buildSummaryItem(Icons.payments_rounded,
+                      '${_totalPrice.toStringAsFixed(0)} TND', 'Total'),
+                ],
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
+  Widget _buildSummaryItem(IconData icon, String value, String label) {
+    return Column(
+      children: [
+        Icon(icon, color: Colors.white, size: 20),
+        const SizedBox(height: 4),
+        Text(
+          value,
+          style: const TextStyle(
+            fontSize: 16,
+            fontWeight: FontWeight.w700,
+            color: Colors.white,
+          ),
+        ),
+        Text(
+          label,
+          style: TextStyle(
+            fontSize: 11,
+            color: Colors.white.withOpacity(0.8),
+          ),
         ),
       ],
     );
   }
 
   Widget _buildDateSelection() {
+    final List<String> weekDays = [
+      'Mon',
+      'Tue',
+      'Wed',
+      'Thu',
+      'Fri',
+      'Sat',
+      'Sun'
+    ];
+    final List<String> months = [
+      'January',
+      'February',
+      'March',
+      'April',
+      'May',
+      'June',
+      'July',
+      'August',
+      'September',
+      'October',
+      'November',
+      'December'
+    ];
+
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        const Text(
-          'Choose your preferred date:',
-          style: TextStyle(fontSize: 16, fontWeight: FontWeight.w500),
-        ),
-        const SizedBox(height: 16),
+        // Selected Provider & Services Summary
         if (_selectedProvider != null && _selectedServices.isNotEmpty)
-          Card(
-            child: Padding(
-              padding: const EdgeInsets.all(12),
+          TweenAnimationBuilder<double>(
+            tween: Tween(begin: 0.0, end: 1.0),
+            duration: const Duration(milliseconds: 400),
+            builder: (context, value, child) {
+              return Transform.translate(
+                offset: Offset(0, 20 * (1 - value)),
+                child: Opacity(opacity: value, child: child),
+              );
+            },
+            child: Container(
+              padding: const EdgeInsets.all(16),
+              decoration: BoxDecoration(
+                color: Colors.white,
+                borderRadius: BorderRadius.circular(20),
+                boxShadow: [
+                  BoxShadow(
+                    color: const Color(0xFF667EEA).withOpacity(0.1),
+                    blurRadius: 20,
+                    offset: const Offset(0, 4),
+                  ),
+                ],
+              ),
               child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   Row(
                     children: [
-                      CircleAvatar(
-                        backgroundColor: Colors.blue[100],
-                        child: Text(
-                          _getInitial(_selectedProvider!['full_name']),
-                          style: const TextStyle(fontWeight: FontWeight.bold),
+                      Container(
+                        width: 50,
+                        height: 50,
+                        decoration: BoxDecoration(
+                          gradient: const LinearGradient(
+                            colors: [Color(0xFF667EEA), Color(0xFF764BA2)],
+                          ),
+                          borderRadius: BorderRadius.circular(14),
+                        ),
+                        child: Center(
+                          child: Text(
+                            _getInitial(_selectedProvider!['full_name']),
+                            style: const TextStyle(
+                              fontSize: 20,
+                              fontWeight: FontWeight.w700,
+                              color: Colors.white,
+                            ),
+                          ),
                         ),
                       ),
                       const SizedBox(width: 12),
@@ -535,48 +1358,62 @@ class _CreateBookingPageState extends State<CreateBookingPage> {
                           children: [
                             Text(
                               _selectedProvider!['full_name'] ?? '',
-                              style: const TextStyle(fontWeight: FontWeight.w600),
-                            ),
-                            Text(
-                              '${_selectedServices.length} service(s) selected',
-                              style: TextStyle(fontSize: 12, color: Colors.grey[600]),
-                            ),
-                          ],
-                        ),
-                      ),
-                    ],
-                  ),
-                  const Divider(height: 16),
-                  ...(_selectedServices.map((service) => Padding(
-                        padding: const EdgeInsets.symmetric(vertical: 4),
-                        child: Row(
-                          children: [
-                            const Icon(Icons.cut, size: 16, color: Colors.grey),
-                            const SizedBox(width: 8),
-                            Expanded(
-                              child: Text(
-                                service['service_name'] ?? '',
-                                style: const TextStyle(fontSize: 13),
+                              style: const TextStyle(
+                                fontSize: 16,
+                                fontWeight: FontWeight.w700,
+                                color: Color(0xFF1a1a2e),
                               ),
                             ),
-                            Text(
-                              '${service['duration']} min',
-                              style: TextStyle(fontSize: 12, color: Colors.grey[600]),
+                            const SizedBox(height: 2),
+                            Row(
+                              children: [
+                                Container(
+                                  padding: const EdgeInsets.symmetric(
+                                      horizontal: 8, vertical: 2),
+                                  decoration: BoxDecoration(
+                                    color: const Color(0xFF10B981)
+                                        .withOpacity(0.1),
+                                    borderRadius: BorderRadius.circular(6),
+                                  ),
+                                  child: Text(
+                                    '${_selectedServices.length} service${_selectedServices.length > 1 ? 's' : ''}',
+                                    style: const TextStyle(
+                                      fontSize: 11,
+                                      fontWeight: FontWeight.w600,
+                                      color: Color(0xFF10B981),
+                                    ),
+                                  ),
+                                ),
+                                const SizedBox(width: 8),
+                                Text(
+                                  '• $_totalDuration min',
+                                  style: TextStyle(
+                                    fontSize: 12,
+                                    color: Colors.grey[600],
+                                  ),
+                                ),
+                              ],
                             ),
                           ],
                         ),
-                      ))),
-                  const Divider(height: 16),
-                  Row(
-                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                    children: [
-                      const Text(
-                        'Total Duration:',
-                        style: TextStyle(fontWeight: FontWeight.bold),
                       ),
-                      Text(
-                        '$_totalDuration min',
-                        style: const TextStyle(fontWeight: FontWeight.bold, color: Colors.blue),
+                      Container(
+                        padding: const EdgeInsets.symmetric(
+                            horizontal: 12, vertical: 6),
+                        decoration: BoxDecoration(
+                          gradient: const LinearGradient(
+                            colors: [Color(0xFF667EEA), Color(0xFF764BA2)],
+                          ),
+                          borderRadius: BorderRadius.circular(20),
+                        ),
+                        child: Text(
+                          '${_totalPrice.toStringAsFixed(0)} TND',
+                          style: const TextStyle(
+                            fontSize: 13,
+                            fontWeight: FontWeight.w700,
+                            color: Colors.white,
+                          ),
+                        ),
                       ),
                     ],
                   ),
@@ -584,37 +1421,188 @@ class _CreateBookingPageState extends State<CreateBookingPage> {
               ),
             ),
           ),
-        const SizedBox(height: 16),
-        CalendarDatePicker(
-          initialDate: DateTime.now(),
-          firstDate: DateTime.now(),
-          lastDate: DateTime.now().add(const Duration(days: 90)),
-          onDateChanged: (date) {
-            setState(() {
-              _selectedDate = date;
-            });
-          },
+        const SizedBox(height: 20),
+
+        // Section Title
+        Row(
+          children: [
+            Container(
+              width: 4,
+              height: 20,
+              decoration: BoxDecoration(
+                gradient: const LinearGradient(
+                  begin: Alignment.topCenter,
+                  end: Alignment.bottomCenter,
+                  colors: [Color(0xFF667EEA), Color(0xFF764BA2)],
+                ),
+                borderRadius: BorderRadius.circular(2),
+              ),
+            ),
+            const SizedBox(width: 10),
+            const Text(
+              'Select Your Date',
+              style: TextStyle(
+                fontSize: 18,
+                fontWeight: FontWeight.w700,
+                color: Color(0xFF1a1a2e),
+              ),
+            ),
+          ],
         ),
-        if (_selectedDate != null)
-          Card(
-            color: Colors.green[50],
-            child: Padding(
-              padding: const EdgeInsets.all(12),
+        const SizedBox(height: 20),
+
+        // Modern Calendar Container
+        TweenAnimationBuilder<double>(
+          tween: Tween(begin: 0.0, end: 1.0),
+          duration: const Duration(milliseconds: 500),
+          builder: (context, value, child) {
+            return Transform.scale(
+              scale: 0.95 + (0.05 * value),
+              child: Opacity(opacity: value, child: child),
+            );
+          },
+          child: Container(
+            decoration: BoxDecoration(
+              color: Colors.white,
+              borderRadius: BorderRadius.circular(24),
+              boxShadow: [
+                BoxShadow(
+                  color: const Color(0xFF667EEA).withOpacity(0.1),
+                  blurRadius: 30,
+                  offset: const Offset(0, 10),
+                ),
+              ],
+            ),
+            child: Theme(
+              data: Theme.of(context).copyWith(
+                colorScheme: const ColorScheme.light(
+                  primary: Color(0xFF667EEA),
+                  onPrimary: Colors.white,
+                  surface: Colors.white,
+                  onSurface: Color(0xFF1a1a2e),
+                ),
+                textButtonTheme: TextButtonThemeData(
+                  style: TextButton.styleFrom(
+                    foregroundColor: const Color(0xFF667EEA),
+                  ),
+                ),
+              ),
+              child: CalendarDatePicker(
+                initialDate: _selectedDate ?? DateTime.now(),
+                firstDate: DateTime.now(),
+                lastDate: DateTime.now().add(const Duration(days: 90)),
+                onDateChanged: (date) {
+                  setState(() {
+                    _selectedDate = date;
+                  });
+                },
+              ),
+            ),
+          ),
+        ),
+
+        // Selected Date Display
+        if (_selectedDate != null) ...[
+          const SizedBox(height: 20),
+          TweenAnimationBuilder<double>(
+            tween: Tween(begin: 0.0, end: 1.0),
+            duration: const Duration(milliseconds: 400),
+            builder: (context, value, child) {
+              return Transform.translate(
+                offset: Offset(0, 20 * (1 - value)),
+                child: Opacity(opacity: value, child: child),
+              );
+            },
+            child: Container(
+              padding: const EdgeInsets.all(20),
+              decoration: BoxDecoration(
+                gradient: const LinearGradient(
+                  begin: Alignment.topLeft,
+                  end: Alignment.bottomRight,
+                  colors: [Color(0xFF667EEA), Color(0xFF764BA2)],
+                ),
+                borderRadius: BorderRadius.circular(20),
+                boxShadow: [
+                  BoxShadow(
+                    color: const Color(0xFF667EEA).withOpacity(0.3),
+                    blurRadius: 20,
+                    offset: const Offset(0, 8),
+                  ),
+                ],
+              ),
               child: Row(
                 children: [
-                  const Icon(Icons.calendar_today, color: Colors.green),
-                  const SizedBox(width: 12),
-                  Text(
-                    'Selected: ${_selectedDate!.day}/${_selectedDate!.month}/${_selectedDate!.year}',
-                    style: const TextStyle(
-                      fontWeight: FontWeight.w600,
-                      fontSize: 16,
+                  Container(
+                    width: 64,
+                    height: 64,
+                    decoration: BoxDecoration(
+                      color: Colors.white.withOpacity(0.2),
+                      borderRadius: BorderRadius.circular(16),
+                    ),
+                    child: Column(
+                      mainAxisAlignment: MainAxisAlignment.center,
+                      children: [
+                        Text(
+                          '${_selectedDate!.day}',
+                          style: const TextStyle(
+                            fontSize: 24,
+                            fontWeight: FontWeight.w800,
+                            color: Colors.white,
+                          ),
+                        ),
+                        Text(
+                          weekDays[_selectedDate!.weekday - 1],
+                          style: TextStyle(
+                            fontSize: 12,
+                            fontWeight: FontWeight.w600,
+                            color: Colors.white.withOpacity(0.8),
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                  const SizedBox(width: 16),
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        const Text(
+                          'Selected Date',
+                          style: TextStyle(
+                            fontSize: 12,
+                            fontWeight: FontWeight.w500,
+                            color: Colors.white70,
+                          ),
+                        ),
+                        const SizedBox(height: 4),
+                        Text(
+                          '${months[_selectedDate!.month - 1]} ${_selectedDate!.day}, ${_selectedDate!.year}',
+                          style: const TextStyle(
+                            fontSize: 18,
+                            fontWeight: FontWeight.w700,
+                            color: Colors.white,
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                  Container(
+                    padding: const EdgeInsets.all(12),
+                    decoration: BoxDecoration(
+                      color: Colors.white.withOpacity(0.2),
+                      shape: BoxShape.circle,
+                    ),
+                    child: const Icon(
+                      Icons.check_rounded,
+                      color: Colors.white,
+                      size: 24,
                     ),
                   ),
                 ],
               ),
             ),
           ),
+        ],
       ],
     );
   }
@@ -625,120 +1613,249 @@ class _CreateBookingPageState extends State<CreateBookingPage> {
         _selectedDate!.year == now.year &&
         _selectedDate!.month == now.month &&
         _selectedDate!.day == now.day;
-    
+
     if (_selectedProvider == null || _selectedDate == null) {
       return const SizedBox();
     }
-    
+
+    final List<String> weekDays = [
+      'Monday',
+      'Tuesday',
+      'Wednesday',
+      'Thursday',
+      'Friday',
+      'Saturday',
+      'Sunday'
+    ];
+    final List<String> months = [
+      'Jan',
+      'Feb',
+      'Mar',
+      'Apr',
+      'May',
+      'Jun',
+      'Jul',
+      'Aug',
+      'Sep',
+      'Oct',
+      'Nov',
+      'Dec'
+    ];
+
     return StreamBuilder<DocumentSnapshot>(
-      stream: _db
-          .collection('providers')
-          .doc(_selectedProvider!['id'])
-          .snapshots(),
+      stream:
+          _db.collection('providers').doc(_selectedProvider!['id']).snapshots(),
       builder: (context, providerSnapshot) {
-        // Get working hours for the provider
-        final providerData = providerSnapshot.data?.data() as Map<String, dynamic>? ?? {};
+        final providerData =
+            providerSnapshot.data?.data() as Map<String, dynamic>? ?? {};
         final startingHour = providerData['starting_hour'] as int? ?? 9;
         final closingHour = providerData['closing_hour'] as int? ?? 18;
-        
-        // Provider is always open (working hours are already set)
+
         final isOpenToday = true;
         final startTime = '${startingHour.toString().padLeft(2, '0')}:00';
         final endTime = '${closingHour.toString().padLeft(2, '0')}:00';
-        
+
         return StreamBuilder<QuerySnapshot>(
           stream: _db
               .collection('bookings')
               .where('provider_id', isEqualTo: _selectedProvider!['id'])
               .snapshots(),
           builder: (context, snapshot) {
-            // Get booked time ranges for the selected date
             List<Map<String, DateTime>> bookedRanges = [];
-            
+
             if (snapshot.hasData) {
               for (var doc in snapshot.data!.docs) {
                 final data = doc.data() as Map<String, dynamic>;
                 final status = data['status'] ?? '';
-                
-                // Only consider confirmed or pending bookings (not cancelled)
+
                 if (status == 'confirmed' || status == 'pending') {
-                  final bookingDate = (data['booking_date'] as Timestamp).toDate();
-                  
-                  // Check if booking is on the selected date
+                  final bookingDate =
+                      (data['booking_date'] as Timestamp).toDate();
+
                   if (bookingDate.year == _selectedDate!.year &&
                       bookingDate.month == _selectedDate!.month &&
                       bookingDate.day == _selectedDate!.day) {
                     final duration = data['total_duration'] ?? 60;
-                    final endTime = bookingDate.add(Duration(minutes: duration));
-                    bookedRanges.add({
-                      'start': bookingDate,
-                      'end': endTime,
-                    });
+                    final endTime =
+                        bookingDate.add(Duration(minutes: duration));
+                    bookedRanges.add({'start': bookingDate, 'end': endTime});
                   }
                 }
               }
             }
-            
+
             return Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                const Text(
-                  'Choose your preferred time:',
-                  style: TextStyle(fontSize: 16, fontWeight: FontWeight.w500),
-                ),
-                const SizedBox(height: 16),
-                Card(
-                  child: Padding(
-                    padding: const EdgeInsets.all(12),
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Row(
-                          children: [
-                            const Icon(Icons.calendar_today, color: Colors.blue),
-                            const SizedBox(width: 12),
-                            Text(
-                              '${_selectedDate!.day}/${_selectedDate!.month}/${_selectedDate!.year}',
-                              style: const TextStyle(fontWeight: FontWeight.w600),
-                            ),
-                          ],
+                // Date & Duration Info Card
+                TweenAnimationBuilder<double>(
+                  tween: Tween(begin: 0.0, end: 1.0),
+                  duration: const Duration(milliseconds: 400),
+                  builder: (context, value, child) {
+                    return Transform.translate(
+                      offset: Offset(0, 20 * (1 - value)),
+                      child: Opacity(opacity: value, child: child),
+                    );
+                  },
+                  child: Container(
+                    padding: const EdgeInsets.all(16),
+                    decoration: BoxDecoration(
+                      color: Colors.white,
+                      borderRadius: BorderRadius.circular(20),
+                      boxShadow: [
+                        BoxShadow(
+                          color: const Color(0xFF667EEA).withOpacity(0.1),
+                          blurRadius: 20,
+                          offset: const Offset(0, 4),
                         ),
-                        const Divider(height: 16),
-                        Row(
-                          children: [
-                            const Icon(Icons.timer, color: Colors.orange, size: 20),
-                            const SizedBox(width: 12),
-                            Text(
-                              'Duration: $_totalDuration minutes',
-                              style: const TextStyle(
-                                fontSize: 14,
-                                fontWeight: FontWeight.w500,
-                                color: Colors.orange,
-                              ),
+                      ],
+                    ),
+                    child: Row(
+                      children: [
+                        Container(
+                          padding: const EdgeInsets.all(12),
+                          decoration: BoxDecoration(
+                            gradient: const LinearGradient(
+                              colors: [Color(0xFF667EEA), Color(0xFF764BA2)],
                             ),
-                          ],
+                            borderRadius: BorderRadius.circular(14),
+                          ),
+                          child: Column(
+                            children: [
+                              Text(
+                                '${_selectedDate!.day}',
+                                style: const TextStyle(
+                                  fontSize: 22,
+                                  fontWeight: FontWeight.w800,
+                                  color: Colors.white,
+                                ),
+                              ),
+                              Text(
+                                months[_selectedDate!.month - 1],
+                                style: TextStyle(
+                                  fontSize: 11,
+                                  fontWeight: FontWeight.w600,
+                                  color: Colors.white.withOpacity(0.8),
+                                ),
+                              ),
+                            ],
+                          ),
+                        ),
+                        const SizedBox(width: 16),
+                        Expanded(
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              Text(
+                                weekDays[_selectedDate!.weekday - 1],
+                                style: const TextStyle(
+                                  fontSize: 16,
+                                  fontWeight: FontWeight.w700,
+                                  color: Color(0xFF1a1a2e),
+                                ),
+                              ),
+                              const SizedBox(height: 4),
+                              Row(
+                                children: [
+                                  Icon(Icons.timer_outlined,
+                                      size: 14, color: Colors.grey[500]),
+                                  const SizedBox(width: 4),
+                                  Text(
+                                    'Duration: $_totalDuration min',
+                                    style: TextStyle(
+                                      fontSize: 13,
+                                      color: Colors.grey[600],
+                                    ),
+                                  ),
+                                ],
+                              ),
+                            ],
+                          ),
+                        ),
+                        Container(
+                          padding: const EdgeInsets.symmetric(
+                              horizontal: 10, vertical: 6),
+                          decoration: BoxDecoration(
+                            color: const Color(0xFF10B981).withOpacity(0.1),
+                            borderRadius: BorderRadius.circular(10),
+                          ),
+                          child: Row(
+                            mainAxisSize: MainAxisSize.min,
+                            children: [
+                              const Icon(Icons.access_time_rounded,
+                                  size: 14, color: Color(0xFF10B981)),
+                              const SizedBox(width: 4),
+                              Text(
+                                '$startTime - $endTime',
+                                style: const TextStyle(
+                                  fontSize: 11,
+                                  fontWeight: FontWeight.w600,
+                                  color: Color(0xFF10B981),
+                                ),
+                              ),
+                            ],
+                          ),
                         ),
                       ],
                     ),
                   ),
                 ),
-                const SizedBox(height: 16),
-                const Text(
-                  'Available time slots:',
-                  style: TextStyle(fontSize: 14, fontWeight: FontWeight.w500),
+                const SizedBox(height: 24),
+
+                // Section Title
+                Row(
+                  children: [
+                    Container(
+                      width: 4,
+                      height: 20,
+                      decoration: BoxDecoration(
+                        gradient: const LinearGradient(
+                          begin: Alignment.topCenter,
+                          end: Alignment.bottomCenter,
+                          colors: [Color(0xFF667EEA), Color(0xFF764BA2)],
+                        ),
+                        borderRadius: BorderRadius.circular(2),
+                      ),
+                    ),
+                    const SizedBox(width: 10),
+                    const Text(
+                      'Available Time Slots',
+                      style: TextStyle(
+                        fontSize: 18,
+                        fontWeight: FontWeight.w700,
+                        color: Color(0xFF1a1a2e),
+                      ),
+                    ),
+                  ],
                 ),
-                const SizedBox(height: 12),
-                Wrap(
-                    spacing: 8,
-                    runSpacing: 8,
-                    children: _availableTimeSlots.map((time) {
+                const SizedBox(height: 16),
+
+                // Time Slots Grid
+                TweenAnimationBuilder<double>(
+                  tween: Tween(begin: 0.0, end: 1.0),
+                  duration: const Duration(milliseconds: 500),
+                  builder: (context, value, child) {
+                    return Opacity(opacity: value, child: child);
+                  },
+                  child: GridView.builder(
+                    shrinkWrap: true,
+                    physics: const NeverScrollableScrollPhysics(),
+                    gridDelegate:
+                        const SliverGridDelegateWithFixedCrossAxisCount(
+                      crossAxisCount: 4,
+                      crossAxisSpacing: 10,
+                      mainAxisSpacing: 10,
+                      childAspectRatio: 1.8,
+                    ),
+                    itemCount: _availableTimeSlots.length,
+                    itemBuilder: (context, index) {
+                      final time = _availableTimeSlots[index];
                       final isSelected = _selectedTime == time;
-                      
-                      // Parse time slot
+
                       final timeParts = time.split(':');
                       final slotHour = int.tryParse(timeParts[0]) ?? 0;
                       final slotMinute = int.tryParse(timeParts[1]) ?? 0;
-                      
+
                       final slotStart = DateTime(
                         _selectedDate!.year,
                         _selectedDate!.month,
@@ -746,133 +1863,176 @@ class _CreateBookingPageState extends State<CreateBookingPage> {
                         slotHour,
                         slotMinute,
                       );
-                      final slotEnd = slotStart.add(Duration(minutes: _totalDuration));
-                      
-                      // Check if time is within working hours
+                      final slotEnd =
+                          slotStart.add(Duration(minutes: _totalDuration));
+
                       bool isOutsideWorkingHours = false;
                       if (isOpenToday) {
                         final slotTimeInMinutes = slotHour * 60 + slotMinute;
-                        
                         final startParts = startTime.split(':');
                         final startHour = int.tryParse(startParts[0]) ?? 9;
                         final startMinute = int.tryParse(startParts[1]) ?? 0;
                         final startTimeInMinutes = startHour * 60 + startMinute;
-                        
                         final endParts = endTime.split(':');
                         final endHour = int.tryParse(endParts[0]) ?? 17;
                         final endMinute = int.tryParse(endParts[1]) ?? 0;
                         final endTimeInMinutes = endHour * 60 + endMinute;
-                        
-                        // Check if booking end time exceeds working hours
-                        final slotEndTimeInMinutes = slotTimeInMinutes + _totalDuration;
-                        
-                        isOutsideWorkingHours = slotTimeInMinutes < startTimeInMinutes || 
-                                               slotEndTimeInMinutes > endTimeInMinutes;
+                        final slotEndTimeInMinutes =
+                            slotTimeInMinutes + _totalDuration;
+                        isOutsideWorkingHours =
+                            slotTimeInMinutes < startTimeInMinutes ||
+                                slotEndTimeInMinutes > endTimeInMinutes;
                       }
-                      
-                      // Check if the time slot has passed (only for today)
+
                       bool isPast = isToday && slotStart.isBefore(now);
-                      
-                      // Check if the time slot conflicts with existing bookings
                       bool hasConflict = bookedRanges.any((range) {
-                        // Check if there's any overlap
-                        return (slotStart.isBefore(range['end']!) && slotEnd.isAfter(range['start']!));
+                        return (slotStart.isBefore(range['end']!) &&
+                            slotEnd.isAfter(range['start']!));
                       });
-                      
-                      final isDisabled = isPast || hasConflict || isOutsideWorkingHours;
-                      
-                      return ChoiceChip(
-                        label: Row(
-                          mainAxisSize: MainAxisSize.min,
-                          children: [
-                            Text(time),
-                            if (hasConflict) ...[
-                              const SizedBox(width: 4),
-                              Icon(
-                                Icons.event_busy,
-                                size: 14,
-                                color: Colors.grey[600],
-                              ),
-                            ],
-                          ],
-                        ),
-                        selected: isSelected,
-                        onSelected: isDisabled ? null : (selected) {
-                          setState(() {
-                            _selectedTime = selected ? time : null;
-                          });
+
+                      final isDisabled =
+                          isPast || hasConflict || isOutsideWorkingHours;
+
+                      return TweenAnimationBuilder<double>(
+                        tween: Tween(begin: 0.0, end: 1.0),
+                        duration: Duration(milliseconds: 200 + (index * 30)),
+                        builder: (context, value, child) {
+                          return Transform.scale(
+                            scale: 0.8 + (0.2 * value),
+                            child: Opacity(opacity: value, child: child),
+                          );
                         },
-                        selectedColor: Colors.blue,
-                        backgroundColor: isDisabled ? Colors.grey[300] : null,
-                        disabledColor: Colors.grey[300],
-                        labelStyle: TextStyle(
-                          color: isDisabled
-                              ? Colors.grey[600]
-                              : (isSelected ? Colors.white : Colors.black),
-                          fontWeight: FontWeight.w600,
+                        child: _buildTimeSlot(
+                          time: time,
+                          isSelected: isSelected,
+                          isDisabled: isDisabled,
+                          hasConflict: hasConflict,
+                          isPast: isPast,
                         ),
-                        padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
                       );
-                    }).toList(),
+                    },
                   ),
-                  Padding(
-                    padding: const EdgeInsets.only(top: 12),
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Row(
-                          children: [
-                            Icon(Icons.access_time, size: 16, color: Colors.grey[600]),
-                            const SizedBox(width: 8),
-                            Expanded(
-                              child: Text(
-                                'Working hours: $startTime - $endTime',
-                                style: TextStyle(
-                                  fontSize: 12,
-                                  color: Colors.grey[600],
-                                  fontStyle: FontStyle.italic,
-                                ),
-                              ),
-                            ),
-                          ],
-                        ),
-                        const SizedBox(height: 4),
-                        if (isToday)
-                          Row(
-                            children: [
-                              Icon(Icons.info_outline, size: 16, color: Colors.grey[600]),
-                              const SizedBox(width: 8),
-                              Expanded(
-                                child: Text(
-                                  'Past time slots are disabled',
-                                  style: TextStyle(
-                                    fontSize: 12,
-                                    color: Colors.grey[600],
-                                    fontStyle: FontStyle.italic,
-                                  ),
-                                ),
-                              ),
-                            ],
-                          ),
-                        Row(
-                          children: [
-                            Icon(Icons.event_busy, size: 16, color: Colors.grey[600]),
-                            const SizedBox(width: 8),
-                            Expanded(
-                              child: Text(
-                                'Slots with 🗓️ conflict with existing bookings',
-                                style: TextStyle(
-                                  fontSize: 12,
-                                  color: Colors.grey[600],
-                                  fontStyle: FontStyle.italic,
-                                ),
-                              ),
-                            ),
-                          ],
+                ),
+
+                // Legend
+                const SizedBox(height: 20),
+                Container(
+                  padding: const EdgeInsets.all(14),
+                  decoration: BoxDecoration(
+                    color: Colors.white,
+                    borderRadius: BorderRadius.circular(14),
+                    border: Border.all(color: Colors.grey.withOpacity(0.1)),
+                  ),
+                  child: Column(
+                    children: [
+                      _buildLegendItem(
+                        color: const Color(0xFF667EEA),
+                        label: 'Available',
+                        icon: Icons.check_circle_outline_rounded,
+                      ),
+                      const SizedBox(height: 8),
+                      _buildLegendItem(
+                        color: Colors.grey,
+                        label: 'Unavailable / Booked',
+                        icon: Icons.block_rounded,
+                      ),
+                      if (isToday) ...[
+                        const SizedBox(height: 8),
+                        _buildLegendItem(
+                          color: Colors.orange,
+                          label: 'Past time (today only)',
+                          icon: Icons.history_rounded,
                         ),
                       ],
+                    ],
+                  ),
+                ),
+
+                // Selected Time Display
+                if (_selectedTime != null) ...[
+                  const SizedBox(height: 20),
+                  TweenAnimationBuilder<double>(
+                    tween: Tween(begin: 0.0, end: 1.0),
+                    duration: const Duration(milliseconds: 400),
+                    builder: (context, value, child) {
+                      return Transform.scale(
+                        scale: 0.95 + (0.05 * value),
+                        child: Opacity(opacity: value, child: child),
+                      );
+                    },
+                    child: Container(
+                      padding: const EdgeInsets.all(20),
+                      decoration: BoxDecoration(
+                        gradient: const LinearGradient(
+                          begin: Alignment.topLeft,
+                          end: Alignment.bottomRight,
+                          colors: [Color(0xFF10B981), Color(0xFF059669)],
+                        ),
+                        borderRadius: BorderRadius.circular(20),
+                        boxShadow: [
+                          BoxShadow(
+                            color: const Color(0xFF10B981).withOpacity(0.3),
+                            blurRadius: 20,
+                            offset: const Offset(0, 8),
+                          ),
+                        ],
+                      ),
+                      child: Row(
+                        children: [
+                          Container(
+                            padding: const EdgeInsets.all(14),
+                            decoration: BoxDecoration(
+                              color: Colors.white.withOpacity(0.2),
+                              borderRadius: BorderRadius.circular(14),
+                            ),
+                            child: const Icon(
+                              Icons.schedule_rounded,
+                              color: Colors.white,
+                              size: 28,
+                            ),
+                          ),
+                          const SizedBox(width: 16),
+                          Expanded(
+                            child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                Text(
+                                  'Selected Time',
+                                  style: TextStyle(
+                                    fontSize: 12,
+                                    fontWeight: FontWeight.w500,
+                                    color: Colors.white.withOpacity(0.8),
+                                  ),
+                                ),
+                                const SizedBox(height: 4),
+                                Text(
+                                  _selectedTime!,
+                                  style: const TextStyle(
+                                    fontSize: 28,
+                                    fontWeight: FontWeight.w800,
+                                    color: Colors.white,
+                                  ),
+                                ),
+                              ],
+                            ),
+                          ),
+                          Container(
+                            padding: const EdgeInsets.all(10),
+                            decoration: BoxDecoration(
+                              color: Colors.white.withOpacity(0.2),
+                              shape: BoxShape.circle,
+                            ),
+                            child: const Icon(
+                              Icons.check_rounded,
+                              color: Colors.white,
+                              size: 24,
+                            ),
+                          ),
+                        ],
+                      ),
                     ),
                   ),
+                ],
               ],
             );
           },
@@ -881,87 +2041,596 @@ class _CreateBookingPageState extends State<CreateBookingPage> {
     );
   }
 
+  Widget _buildTimeSlot({
+    required String time,
+    required bool isSelected,
+    required bool isDisabled,
+    required bool hasConflict,
+    required bool isPast,
+  }) {
+    return GestureDetector(
+      onTap: isDisabled
+          ? null
+          : () {
+              setState(() {
+                _selectedTime = _selectedTime == time ? null : time;
+              });
+            },
+      child: AnimatedContainer(
+        duration: const Duration(milliseconds: 200),
+        decoration: BoxDecoration(
+          gradient: isSelected
+              ? const LinearGradient(
+                  colors: [Color(0xFF667EEA), Color(0xFF764BA2)],
+                )
+              : null,
+          color: isSelected
+              ? null
+              : isDisabled
+                  ? Colors.grey[200]
+                  : Colors.white,
+          borderRadius: BorderRadius.circular(12),
+          border: Border.all(
+            color: isSelected
+                ? Colors.transparent
+                : isDisabled
+                    ? Colors.grey[300]!
+                    : const Color(0xFF667EEA).withOpacity(0.3),
+            width: isSelected ? 0 : 1.5,
+          ),
+          boxShadow: isSelected
+              ? [
+                  BoxShadow(
+                    color: const Color(0xFF667EEA).withOpacity(0.3),
+                    blurRadius: 10,
+                    offset: const Offset(0, 4),
+                  ),
+                ]
+              : null,
+        ),
+        child: Stack(
+          children: [
+            Center(
+              child: Text(
+                time,
+                style: TextStyle(
+                  fontSize: 14,
+                  fontWeight: FontWeight.w700,
+                  color: isSelected
+                      ? Colors.white
+                      : isDisabled
+                          ? Colors.grey[500]
+                          : const Color(0xFF1a1a2e),
+                ),
+              ),
+            ),
+            if (hasConflict)
+              Positioned(
+                top: 4,
+                right: 4,
+                child: Icon(
+                  Icons.event_busy_rounded,
+                  size: 12,
+                  color: Colors.grey[500],
+                ),
+              ),
+          ],
+        ),
+      ),
+    );
+  }
+
+  Widget _buildLegendItem({
+    required Color color,
+    required String label,
+    required IconData icon,
+  }) {
+    return Row(
+      children: [
+        Icon(icon, size: 16, color: color),
+        const SizedBox(width: 8),
+        Text(
+          label,
+          style: TextStyle(
+            fontSize: 12,
+            color: Colors.grey[600],
+          ),
+        ),
+      ],
+    );
+  }
+
   Widget _buildConfirmation() {
+    final List<String> weekDays = [
+      'Monday',
+      'Tuesday',
+      'Wednesday',
+      'Thursday',
+      'Friday',
+      'Saturday',
+      'Sunday'
+    ];
+    final List<String> months = [
+      'January',
+      'February',
+      'March',
+      'April',
+      'May',
+      'June',
+      'July',
+      'August',
+      'September',
+      'October',
+      'November',
+      'December'
+    ];
+
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        const Text(
-          'Please confirm your booking details:',
-          style: TextStyle(fontSize: 16, fontWeight: FontWeight.w500),
-        ),
-        const SizedBox(height: 16),
-        Card(
-          elevation: 3,
-          child: Padding(
-            padding: const EdgeInsets.all(16),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                _buildConfirmationRow(
-                  icon: Icons.person,
-                  label: 'Provider',
-                  value: _selectedProvider?['full_name'] ?? '',
+        // Section Title
+        Row(
+          children: [
+            Container(
+              width: 4,
+              height: 20,
+              decoration: BoxDecoration(
+                gradient: const LinearGradient(
+                  begin: Alignment.topCenter,
+                  end: Alignment.bottomCenter,
+                  colors: [Color(0xFF667EEA), Color(0xFF764BA2)],
                 ),
-                const Divider(height: 24),
-                Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Row(
-                      children: [
-                        const Icon(Icons.cut, color: Colors.blue, size: 20),
-                        const SizedBox(width: 12),
-                        Text(
-                          'Services (${_selectedServices.length})',
-                          style: TextStyle(fontSize: 12, color: Colors.grey[600]),
-                        ),
-                      ],
+                borderRadius: BorderRadius.circular(2),
+              ),
+            ),
+            const SizedBox(width: 10),
+            const Text(
+              'Booking Summary',
+              style: TextStyle(
+                fontSize: 18,
+                fontWeight: FontWeight.w700,
+                color: Color(0xFF1a1a2e),
+              ),
+            ),
+          ],
+        ),
+        const SizedBox(height: 20),
+
+        // Main Confirmation Card
+        TweenAnimationBuilder<double>(
+          tween: Tween(begin: 0.0, end: 1.0),
+          duration: const Duration(milliseconds: 500),
+          builder: (context, value, child) {
+            return Transform.scale(
+              scale: 0.95 + (0.05 * value),
+              child: Opacity(opacity: value, child: child),
+            );
+          },
+          child: Container(
+            decoration: BoxDecoration(
+              color: Colors.white,
+              borderRadius: BorderRadius.circular(24),
+              boxShadow: [
+                BoxShadow(
+                  color: const Color(0xFF667EEA).withOpacity(0.15),
+                  blurRadius: 30,
+                  offset: const Offset(0, 10),
+                ),
+              ],
+            ),
+            child: Column(
+              children: [
+                // Header with Provider Info
+                Container(
+                  padding: const EdgeInsets.all(20),
+                  decoration: BoxDecoration(
+                    gradient: const LinearGradient(
+                      begin: Alignment.topLeft,
+                      end: Alignment.bottomRight,
+                      colors: [Color(0xFF667EEA), Color(0xFF764BA2)],
                     ),
-                    const SizedBox(height: 8),
-                    ...(_selectedServices.map((service) => Padding(
-                          padding: const EdgeInsets.only(left: 32, bottom: 4),
+                    borderRadius: const BorderRadius.only(
+                      topLeft: Radius.circular(24),
+                      topRight: Radius.circular(24),
+                    ),
+                  ),
+                  child: Row(
+                    children: [
+                      Container(
+                        width: 60,
+                        height: 60,
+                        decoration: BoxDecoration(
+                          color: Colors.white.withOpacity(0.2),
+                          borderRadius: BorderRadius.circular(16),
+                        ),
+                        child: Center(
                           child: Text(
-                            '• ${service['service_name']} (${service['duration']} min)',
+                            _getInitial(_selectedProvider?['full_name']),
                             style: const TextStyle(
-                              fontSize: 15,
-                              fontWeight: FontWeight.w600,
+                              fontSize: 24,
+                              fontWeight: FontWeight.w800,
+                              color: Colors.white,
                             ),
                           ),
-                        ))),
-                  ],
+                        ),
+                      ),
+                      const SizedBox(width: 16),
+                      Expanded(
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Text(
+                              'Your Appointment with',
+                              style: TextStyle(
+                                fontSize: 12,
+                                color: Colors.white.withOpacity(0.8),
+                              ),
+                            ),
+                            const SizedBox(height: 4),
+                            Text(
+                              _selectedProvider?['full_name'] ?? '',
+                              style: const TextStyle(
+                                fontSize: 20,
+                                fontWeight: FontWeight.w700,
+                                color: Colors.white,
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
+                    ],
+                  ),
                 ),
-                const Divider(height: 24),
-                _buildConfirmationRow(
-                  icon: Icons.calendar_today,
-                  label: 'Date',
-                  value: _selectedDate != null
-                      ? '${_selectedDate!.day}/${_selectedDate!.month}/${_selectedDate!.year}'
-                      : '',
+
+                // Booking Details
+                Padding(
+                  padding: const EdgeInsets.all(20),
+                  child: Column(
+                    children: [
+                      // Date & Time Row
+                      Row(
+                        children: [
+                          Expanded(
+                            child: _buildConfirmDetailCard(
+                              icon: Icons.calendar_month_rounded,
+                              label: 'Date',
+                              value: _selectedDate != null
+                                  ? '${weekDays[_selectedDate!.weekday - 1]}\n${_selectedDate!.day} ${months[_selectedDate!.month - 1]}'
+                                  : '',
+                              gradient: const [
+                                Color(0xFF667EEA),
+                                Color(0xFF764BA2)
+                              ],
+                            ),
+                          ),
+                          const SizedBox(width: 12),
+                          Expanded(
+                            child: _buildConfirmDetailCard(
+                              icon: Icons.schedule_rounded,
+                              label: 'Time',
+                              value: _selectedTime ?? '',
+                              gradient: const [
+                                Color(0xFF06B6D4),
+                                Color(0xFF0891B2)
+                              ],
+                            ),
+                          ),
+                        ],
+                      ),
+                      const SizedBox(height: 16),
+
+                      // Services Section
+                      Container(
+                        padding: const EdgeInsets.all(16),
+                        decoration: BoxDecoration(
+                          color: const Color(0xFFF8FAFC),
+                          borderRadius: BorderRadius.circular(16),
+                        ),
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Row(
+                              children: [
+                                Container(
+                                  padding: const EdgeInsets.all(8),
+                                  decoration: BoxDecoration(
+                                    color: const Color(0xFF667EEA)
+                                        .withOpacity(0.1),
+                                    borderRadius: BorderRadius.circular(10),
+                                  ),
+                                  child: const Icon(
+                                    Icons.spa_rounded,
+                                    color: Color(0xFF667EEA),
+                                    size: 18,
+                                  ),
+                                ),
+                                const SizedBox(width: 10),
+                                Text(
+                                  'Services (${_selectedServices.length})',
+                                  style: const TextStyle(
+                                    fontSize: 14,
+                                    fontWeight: FontWeight.w700,
+                                    color: Color(0xFF1a1a2e),
+                                  ),
+                                ),
+                              ],
+                            ),
+                            const SizedBox(height: 12),
+                            ..._selectedServices.asMap().entries.map((entry) {
+                              final index = entry.key;
+                              final service = entry.value;
+                              return TweenAnimationBuilder<double>(
+                                tween: Tween(begin: 0.0, end: 1.0),
+                                duration:
+                                    Duration(milliseconds: 300 + (index * 100)),
+                                builder: (context, value, child) {
+                                  return Transform.translate(
+                                    offset: Offset(20 * (1 - value), 0),
+                                    child:
+                                        Opacity(opacity: value, child: child),
+                                  );
+                                },
+                                child: Container(
+                                  margin: const EdgeInsets.only(bottom: 8),
+                                  padding: const EdgeInsets.symmetric(
+                                      horizontal: 12, vertical: 10),
+                                  decoration: BoxDecoration(
+                                    color: Colors.white,
+                                    borderRadius: BorderRadius.circular(10),
+                                    border: Border.all(
+                                      color: Colors.grey.withOpacity(0.1),
+                                    ),
+                                  ),
+                                  child: Row(
+                                    children: [
+                                      Container(
+                                        width: 6,
+                                        height: 6,
+                                        decoration: const BoxDecoration(
+                                          color: Color(0xFF667EEA),
+                                          shape: BoxShape.circle,
+                                        ),
+                                      ),
+                                      const SizedBox(width: 10),
+                                      Expanded(
+                                        child: Text(
+                                          service['service_name'] ?? '',
+                                          style: const TextStyle(
+                                            fontSize: 14,
+                                            fontWeight: FontWeight.w600,
+                                            color: Color(0xFF1a1a2e),
+                                          ),
+                                        ),
+                                      ),
+                                      Text(
+                                        '${service['duration']} min',
+                                        style: TextStyle(
+                                          fontSize: 12,
+                                          color: Colors.grey[600],
+                                        ),
+                                      ),
+                                    ],
+                                  ),
+                                ),
+                              );
+                            }),
+                          ],
+                        ),
+                      ),
+
+                      const SizedBox(height: 16),
+
+                      // Duration & Price Summary
+                      Container(
+                        padding: const EdgeInsets.all(16),
+                        decoration: BoxDecoration(
+                          gradient: LinearGradient(
+                            begin: Alignment.topLeft,
+                            end: Alignment.bottomRight,
+                            colors: [
+                              const Color(0xFF10B981).withOpacity(0.1),
+                              const Color(0xFF059669).withOpacity(0.05),
+                            ],
+                          ),
+                          borderRadius: BorderRadius.circular(16),
+                          border: Border.all(
+                            color: const Color(0xFF10B981).withOpacity(0.3),
+                          ),
+                        ),
+                        child: Column(
+                          children: [
+                            Row(
+                              mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                              children: [
+                                Row(
+                                  children: [
+                                    Icon(Icons.timer_outlined,
+                                        size: 18, color: Colors.grey[600]),
+                                    const SizedBox(width: 8),
+                                    Text(
+                                      'Total Duration',
+                                      style: TextStyle(
+                                        fontSize: 14,
+                                        color: Colors.grey[700],
+                                      ),
+                                    ),
+                                  ],
+                                ),
+                                Text(
+                                  '$_totalDuration minutes',
+                                  style: const TextStyle(
+                                    fontSize: 14,
+                                    fontWeight: FontWeight.w700,
+                                    color: Color(0xFF1a1a2e),
+                                  ),
+                                ),
+                              ],
+                            ),
+                            const Padding(
+                              padding: EdgeInsets.symmetric(vertical: 12),
+                              child: Divider(height: 1),
+                            ),
+                            Row(
+                              mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                              children: [
+                                Row(
+                                  children: [
+                                    const Icon(Icons.payments_rounded,
+                                        size: 18, color: Color(0xFF10B981)),
+                                    const SizedBox(width: 8),
+                                    Text(
+                                      'Total Amount',
+                                      style: TextStyle(
+                                        fontSize: 14,
+                                        fontWeight: FontWeight.w600,
+                                        color: Colors.grey[700],
+                                      ),
+                                    ),
+                                  ],
+                                ),
+                                Container(
+                                  padding: const EdgeInsets.symmetric(
+                                      horizontal: 14, vertical: 6),
+                                  decoration: BoxDecoration(
+                                    gradient: const LinearGradient(
+                                      colors: [
+                                        Color(0xFF10B981),
+                                        Color(0xFF059669)
+                                      ],
+                                    ),
+                                    borderRadius: BorderRadius.circular(20),
+                                  ),
+                                  child: Text(
+                                    '${_totalPrice.toStringAsFixed(2)} TND',
+                                    style: const TextStyle(
+                                      fontSize: 16,
+                                      fontWeight: FontWeight.w700,
+                                      color: Colors.white,
+                                    ),
+                                  ),
+                                ),
+                              ],
+                            ),
+                          ],
+                        ),
+                      ),
+                    ],
+                  ),
                 ),
-                const Divider(height: 24),
-                _buildConfirmationRow(
-                  icon: Icons.access_time,
-                  label: 'Time',
-                  value: _selectedTime ?? '',
+              ],
+            ),
+          ),
+        ),
+
+        // Confirmation Note
+        const SizedBox(height: 20),
+        TweenAnimationBuilder<double>(
+          tween: Tween(begin: 0.0, end: 1.0),
+          duration: const Duration(milliseconds: 600),
+          builder: (context, value, child) {
+            return Opacity(opacity: value, child: child);
+          },
+          child: Container(
+            padding: const EdgeInsets.all(16),
+            decoration: BoxDecoration(
+              color: const Color(0xFFFEF3C7),
+              borderRadius: BorderRadius.circular(16),
+              border: Border.all(
+                color: const Color(0xFFFBBF24).withOpacity(0.5),
+              ),
+            ),
+            child: Row(
+              children: [
+                Container(
+                  padding: const EdgeInsets.all(8),
+                  decoration: BoxDecoration(
+                    color: const Color(0xFFFBBF24).withOpacity(0.3),
+                    shape: BoxShape.circle,
+                  ),
+                  child: const Icon(
+                    Icons.info_outline_rounded,
+                    color: Color(0xFFD97706),
+                    size: 20,
+                  ),
                 ),
-                const Divider(height: 24),
-                _buildConfirmationRow(
-                  icon: Icons.timer,
-                  label: 'Total Duration',
-                  value: '$_totalDuration minutes',
-                  valueColor: Colors.orange,
-                ),
-                const Divider(height: 24),
-                _buildConfirmationRow(
-                  icon: Icons.attach_money,
-                  label: 'Total Price',
-                  value: '${_totalPrice.toStringAsFixed(2)} TND',
-                  valueColor: Colors.green,
+                const SizedBox(width: 12),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      const Text(
+                        'Almost there!',
+                        style: TextStyle(
+                          fontSize: 14,
+                          fontWeight: FontWeight.w700,
+                          color: Color(0xFFD97706),
+                        ),
+                      ),
+                      const SizedBox(height: 2),
+                      Text(
+                        'Please review your booking details before confirming.',
+                        style: TextStyle(
+                          fontSize: 12,
+                          color: Colors.amber[900],
+                        ),
+                      ),
+                    ],
+                  ),
                 ),
               ],
             ),
           ),
         ),
       ],
+    );
+  }
+
+  Widget _buildConfirmDetailCard({
+    required IconData icon,
+    required String label,
+    required String value,
+    required List<Color> gradient,
+  }) {
+    return Container(
+      padding: const EdgeInsets.all(16),
+      decoration: BoxDecoration(
+        color: gradient[0].withOpacity(0.08),
+        borderRadius: BorderRadius.circular(16),
+        border: Border.all(
+          color: gradient[0].withOpacity(0.2),
+        ),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Container(
+            padding: const EdgeInsets.all(8),
+            decoration: BoxDecoration(
+              gradient: LinearGradient(colors: gradient),
+              borderRadius: BorderRadius.circular(10),
+            ),
+            child: Icon(icon, color: Colors.white, size: 18),
+          ),
+          const SizedBox(height: 12),
+          Text(
+            label,
+            style: TextStyle(
+              fontSize: 12,
+              color: Colors.grey[600],
+            ),
+          ),
+          const SizedBox(height: 4),
+          Text(
+            value,
+            style: const TextStyle(
+              fontSize: 14,
+              fontWeight: FontWeight.w700,
+              color: Color(0xFF1a1a2e),
+              height: 1.3,
+            ),
+          ),
+        ],
+      ),
     );
   }
 
@@ -973,7 +2642,7 @@ class _CreateBookingPageState extends State<CreateBookingPage> {
   }) {
     return Row(
       children: [
-        Icon(icon, color: Colors.blue, size: 20),
+        Icon(icon, color: const Color(0xFF667EEA), size: 20),
         const SizedBox(width: 12),
         Expanded(
           child: Column(
@@ -988,7 +2657,7 @@ class _CreateBookingPageState extends State<CreateBookingPage> {
                 style: TextStyle(
                   fontSize: 16,
                   fontWeight: FontWeight.w600,
-                  color: valueColor,
+                  color: valueColor ?? const Color(0xFF1a1a2e),
                 ),
               ),
             ],
@@ -1002,9 +2671,19 @@ class _CreateBookingPageState extends State<CreateBookingPage> {
     if (_currentStep == 0) {
       if (_selectedProvider == null || _selectedServices.isEmpty) {
         ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(
-            content: Text('Please select a provider and at least one service'),
-            backgroundColor: Colors.orange,
+          SnackBar(
+            content: const Row(
+              children: [
+                Icon(Icons.warning_rounded, color: Colors.white),
+                SizedBox(width: 12),
+                Text('Please select a provider and at least one service'),
+              ],
+            ),
+            backgroundColor: Colors.orange.shade700,
+            behavior: SnackBarBehavior.floating,
+            shape:
+                RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+            margin: const EdgeInsets.all(16),
           ),
         );
         return;
@@ -1012,9 +2691,19 @@ class _CreateBookingPageState extends State<CreateBookingPage> {
     } else if (_currentStep == 1) {
       if (_selectedDate == null) {
         ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(
-            content: Text('Please select a date'),
-            backgroundColor: Colors.orange,
+          SnackBar(
+            content: const Row(
+              children: [
+                Icon(Icons.calendar_today_rounded, color: Colors.white),
+                SizedBox(width: 12),
+                Text('Please select a date'),
+              ],
+            ),
+            backgroundColor: Colors.orange.shade700,
+            behavior: SnackBarBehavior.floating,
+            shape:
+                RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+            margin: const EdgeInsets.all(16),
           ),
         );
         return;
@@ -1022,28 +2711,28 @@ class _CreateBookingPageState extends State<CreateBookingPage> {
     } else if (_currentStep == 2) {
       if (_selectedTime == null) {
         ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(
-            content: Text('Please select a time slot'),
-            backgroundColor: Colors.orange,
+          SnackBar(
+            content: const Row(
+              children: [
+                Icon(Icons.access_time_rounded, color: Colors.white),
+                SizedBox(width: 12),
+                Text('Please select a time slot'),
+              ],
+            ),
+            backgroundColor: Colors.orange.shade700,
+            behavior: SnackBarBehavior.floating,
+            shape:
+                RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+            margin: const EdgeInsets.all(16),
           ),
         );
         return;
       }
     }
 
-    setState(() {
-      if (_currentStep < 3) {
-        _currentStep += 1;
-      }
-    });
-  }
-
-  void _onStepCancel() {
-    setState(() {
-      if (_currentStep > 0) {
-        _currentStep -= 1;
-      }
-    });
+    if (_currentStep < 3) {
+      _animateToStep(_currentStep + 1);
+    }
   }
 
   Future<void> _confirmBooking() async {
@@ -1116,14 +2805,12 @@ class _CreateBookingPageState extends State<CreateBookingPage> {
     );
 
     // Build service names list
-    final serviceNames = _selectedServices
-        .map((s) => s['service_name'].toString())
-        .join(', ');
-    
+    final serviceNames =
+        _selectedServices.map((s) => s['service_name'].toString()).join(', ');
+
     // Build service IDs list
-    final serviceIds = _selectedServices
-        .map((s) => s['id'].toString())
-        .toList();
+    final serviceIds =
+        _selectedServices.map((s) => s['id'].toString()).toList();
 
     // Create booking using BookingController (this will trigger notifications)
     try {
@@ -1149,79 +2836,179 @@ class _CreateBookingPageState extends State<CreateBookingPage> {
 
       // Show success dialog
       if (!mounted) return;
-      
+
       showDialog(
         context: context,
         barrierDismissible: false,
-        builder: (context) => AlertDialog(
-          icon: const Icon(
-            Icons.check_circle,
-            color: Colors.green,
-            size: 64,
-          ),
-          title: const Text('Booking Confirmed!'),
-          content: Column(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              const Text(
-                'Your booking has been successfully created.',
-                textAlign: TextAlign.center,
+        builder: (context) => Dialog(
+          backgroundColor: Colors.transparent,
+          child: TweenAnimationBuilder<double>(
+            tween: Tween(begin: 0.0, end: 1.0),
+            duration: const Duration(milliseconds: 400),
+            builder: (context, value, child) {
+              return Transform.scale(
+                scale: 0.8 + (0.2 * value),
+                child: Opacity(opacity: value, child: child),
+              );
+            },
+            child: Container(
+              padding: const EdgeInsets.all(24),
+              decoration: BoxDecoration(
+                color: Colors.white,
+                borderRadius: BorderRadius.circular(28),
+                boxShadow: [
+                  BoxShadow(
+                    color: Colors.black.withOpacity(0.2),
+                    blurRadius: 30,
+                    offset: const Offset(0, 15),
+                  ),
+                ],
               ),
-              const SizedBox(height: 16),
-              Container(
-                padding: const EdgeInsets.all(12),
-                decoration: BoxDecoration(
-                  color: Colors.blue[50],
-                  borderRadius: BorderRadius.circular(8),
-                ),
-                child: Column(
-                  children: [
-                    Text(
-                      '${_selectedServices.length} service(s)',
-                      style: const TextStyle(fontWeight: FontWeight.bold),
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  // Success Animation
+                  Container(
+                    width: 80,
+                    height: 80,
+                    decoration: BoxDecoration(
+                      gradient: const LinearGradient(
+                        colors: [Color(0xFF10B981), Color(0xFF059669)],
+                      ),
+                      shape: BoxShape.circle,
+                      boxShadow: [
+                        BoxShadow(
+                          color: const Color(0xFF10B981).withOpacity(0.3),
+                          blurRadius: 20,
+                          offset: const Offset(0, 8),
+                        ),
+                      ],
                     ),
-                    Text(
-                      '${_selectedDate!.day}/${_selectedDate!.month}/${_selectedDate!.year} at $_selectedTime',
-                      style: TextStyle(color: Colors.grey[700]),
+                    child: const Icon(
+                      Icons.check_rounded,
+                      color: Colors.white,
+                      size: 40,
                     ),
-                    Text(
-                      'Duration: $_totalDuration min',
-                      style: TextStyle(color: Colors.grey[700]),
+                  ),
+                  const SizedBox(height: 24),
+                  const Text(
+                    'Booking Confirmed! 🎉',
+                    style: TextStyle(
+                      fontSize: 22,
+                      fontWeight: FontWeight.w800,
+                      color: Color(0xFF1a1a2e),
                     ),
-                  ],
-                ),
+                  ),
+                  const SizedBox(height: 8),
+                  Text(
+                    'Your appointment has been successfully booked.',
+                    textAlign: TextAlign.center,
+                    style: TextStyle(
+                      fontSize: 14,
+                      color: Colors.grey[600],
+                    ),
+                  ),
+                  const SizedBox(height: 20),
+                  Container(
+                    padding: const EdgeInsets.all(16),
+                    decoration: BoxDecoration(
+                      color: const Color(0xFF667EEA).withOpacity(0.08),
+                      borderRadius: BorderRadius.circular(16),
+                      border: Border.all(
+                        color: const Color(0xFF667EEA).withOpacity(0.2),
+                      ),
+                    ),
+                    child: Column(
+                      children: [
+                        Row(
+                          mainAxisAlignment: MainAxisAlignment.center,
+                          children: [
+                            const Icon(Icons.spa_rounded,
+                                size: 16, color: Color(0xFF667EEA)),
+                            const SizedBox(width: 8),
+                            Text(
+                              '${_selectedServices.length} service${_selectedServices.length > 1 ? 's' : ''}',
+                              style: const TextStyle(
+                                fontWeight: FontWeight.w700,
+                                color: Color(0xFF667EEA),
+                              ),
+                            ),
+                          ],
+                        ),
+                        const SizedBox(height: 8),
+                        Text(
+                          '${_selectedDate!.day}/${_selectedDate!.month}/${_selectedDate!.year} at $_selectedTime',
+                          style: TextStyle(
+                            fontSize: 13,
+                            color: Colors.grey[700],
+                          ),
+                        ),
+                        const SizedBox(height: 4),
+                        Text(
+                          'Duration: $_totalDuration min • ${_totalPrice.toStringAsFixed(0)} TND',
+                          style: TextStyle(
+                            fontSize: 12,
+                            color: Colors.grey[600],
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                  const SizedBox(height: 24),
+                  Row(
+                    children: [
+                      Expanded(
+                        child: OutlinedButton(
+                          onPressed: () {
+                            Navigator.of(context).pop();
+                            Navigator.of(context).pop();
+                          },
+                          style: OutlinedButton.styleFrom(
+                            foregroundColor: const Color(0xFF667EEA),
+                            side: const BorderSide(color: Color(0xFF667EEA)),
+                            padding: const EdgeInsets.symmetric(vertical: 14),
+                            shape: RoundedRectangleBorder(
+                              borderRadius: BorderRadius.circular(14),
+                            ),
+                          ),
+                          child: const Text('Dashboard'),
+                        ),
+                      ),
+                      const SizedBox(width: 12),
+                      Expanded(
+                        child: ElevatedButton(
+                          onPressed: () {
+                            Navigator.of(context).pop();
+                            Navigator.pushReplacementNamed(
+                                context, '/my-bookings');
+                          },
+                          style: ElevatedButton.styleFrom(
+                            backgroundColor: const Color(0xFF667EEA),
+                            foregroundColor: Colors.white,
+                            elevation: 0,
+                            padding: const EdgeInsets.symmetric(vertical: 14),
+                            shape: RoundedRectangleBorder(
+                              borderRadius: BorderRadius.circular(14),
+                            ),
+                          ),
+                          child: const Text('My Bookings'),
+                        ),
+                      ),
+                    ],
+                  ),
+                ],
               ),
-            ],
-          ),
-          actions: [
-            TextButton(
-              onPressed: () {
-                Navigator.of(context).pop(); // Close dialog
-                Navigator.of(context).pop(); // Go back to dashboard
-              },
-              child: const Text('Go to Dashboard'),
             ),
-            ElevatedButton(
-              onPressed: () {
-                Navigator.of(context).pop(); // Close dialog
-                Navigator.pushReplacementNamed(context, '/my-bookings');
-              },
-              style: ElevatedButton.styleFrom(
-                backgroundColor: Colors.blue,
-                foregroundColor: Colors.white,
-              ),
-              child: const Text('View My Bookings'),
-            ),
-          ],
+          ),
         ),
       );
     } catch (e) {
       setState(() {
         _isLoading = false;
       });
-      
+
       if (!mounted) return;
-      
+
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
           content: Text('Error: $e'),
@@ -1232,7 +3019,7 @@ class _CreateBookingPageState extends State<CreateBookingPage> {
   }
 
   String _getInitial(dynamic name) {
-    final nameStr = (name?. toString() ?? '').trim();
-    return nameStr.isNotEmpty ? nameStr[0]. toUpperCase() : 'P';
+    final nameStr = (name?.toString() ?? '').trim();
+    return nameStr.isNotEmpty ? nameStr[0].toUpperCase() : 'P';
   }
 }

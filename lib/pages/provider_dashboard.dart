@@ -71,7 +71,13 @@ class _ProviderDashboardState extends State<ProviderDashboard> {
                 gradient: LinearGradient(
                   begin: Alignment.topLeft,
                   end: Alignment.bottomRight,
-                  colors: [Color(0xFF0D9488), Color(0xFF14B8A6), Color(0xFF2DD4BF)],
+                  colors: [
+                    Color(0xFF064e3b),
+                    Color(0xFF065f46),
+                    Color(0xFF047857),
+                    Color(0xFF059669),
+                  ],
+                  stops: [0.0, 0.3, 0.6, 1.0],
                 ),
                 borderRadius: BorderRadius.only(
                   bottomLeft: Radius.circular(32),
@@ -543,10 +549,26 @@ class _ProviderDashboardState extends State<ProviderDashboard> {
         ),
         borderRadius: BorderRadius.circular(22),
         boxShadow: [
+          // Soft ambient shadow
           BoxShadow(
-            color: gradientColors[0].withValues(alpha: 0.35),
-            blurRadius: 12,
+            color: Colors.black.withValues(alpha: 0.12),
+            blurRadius: 24,
+            spreadRadius: 2,
+            offset: const Offset(0, 10),
+          ),
+          // Colored accent shadow (more prominent)
+          BoxShadow(
+            color: gradientColors[0].withValues(alpha: 0.4),
+            blurRadius: 16,
+            spreadRadius: 1,
             offset: const Offset(0, 6),
+          ),
+          // Inner depth shadow
+          BoxShadow(
+            color: Colors.black.withValues(alpha: 0.06),
+            blurRadius: 8,
+            spreadRadius: 0,
+            offset: const Offset(0, 3),
           ),
         ],
       ),
@@ -597,14 +619,30 @@ class _ProviderDashboardState extends State<ProviderDashboard> {
         color: Colors.white,
         borderRadius: BorderRadius.circular(24),
         border: Border.all(
-          color: const Color(0xFF0D9488).withValues(alpha: 0.15),
-          width: 2,
+          color: const Color(0xFF0D9488).withValues(alpha: 0.4),
+          width: 2.5,
         ),
         boxShadow: [
+          // Soft ambient shadow
           BoxShadow(
-            color: const Color(0xFF0D9488).withValues(alpha: 0.08),
-            blurRadius: 20,
-            offset: const Offset(0, 6),
+            color: Colors.black.withValues(alpha: 0.08),
+            blurRadius: 25,
+            spreadRadius: 3,
+            offset: const Offset(0, 12),
+          ),
+          // Colored accent shadow
+          BoxShadow(
+            color: const Color(0xFF0D9488).withValues(alpha: 0.2),
+            blurRadius: 15,
+            spreadRadius: 1,
+            offset: const Offset(0, 8),
+          ),
+          // Inner highlight for depth
+          BoxShadow(
+            color: Colors.black.withValues(alpha: 0.04),
+            blurRadius: 8,
+            spreadRadius: 0,
+            offset: const Offset(0, 3),
           ),
         ],
       ),
@@ -738,14 +776,30 @@ class _ProviderDashboardState extends State<ProviderDashboard> {
         color: Colors.white,
         borderRadius: BorderRadius.circular(24),
         border: Border.all(
-          color: const Color(0xFF0D9488).withValues(alpha: 0.15),
-          width: 2,
+          color: const Color(0xFFF59E0B).withValues(alpha: 0.4),
+          width: 2.5,
         ),
         boxShadow: [
+          // Soft ambient shadow
           BoxShadow(
-            color: const Color(0xFF0D9488).withValues(alpha: 0.08),
-            blurRadius: 20,
-            offset: const Offset(0, 6),
+            color: Colors.black.withValues(alpha: 0.08),
+            blurRadius: 25,
+            spreadRadius: 3,
+            offset: const Offset(0, 12),
+          ),
+          // Colored accent shadow
+          BoxShadow(
+            color: const Color(0xFFF59E0B).withValues(alpha: 0.2),
+            blurRadius: 15,
+            spreadRadius: 1,
+            offset: const Offset(0, 8),
+          ),
+          // Inner highlight for depth
+          BoxShadow(
+            color: Colors.black.withValues(alpha: 0.04),
+            blurRadius: 8,
+            spreadRadius: 0,
+            offset: const Offset(0, 3),
           ),
         ],
       ),
@@ -1132,14 +1186,30 @@ class _ProviderDashboardState extends State<ProviderDashboard> {
         color: Colors.white,
         borderRadius: BorderRadius.circular(24),
         border: Border.all(
-          color: const Color(0xFF0D9488).withValues(alpha: 0.15),
-          width: 2,
+          color: const Color(0xFF0D9488).withValues(alpha: 0.4),
+          width: 2.5,
         ),
         boxShadow: [
+          // Soft ambient shadow
           BoxShadow(
-            color: const Color(0xFF0D9488).withValues(alpha: 0.08),
-            blurRadius: 20,
-            offset: const Offset(0, 6),
+            color: Colors.black.withValues(alpha: 0.08),
+            blurRadius: 25,
+            spreadRadius: 3,
+            offset: const Offset(0, 12),
+          ),
+          // Colored accent shadow
+          BoxShadow(
+            color: const Color(0xFF0D9488).withValues(alpha: 0.2),
+            blurRadius: 15,
+            spreadRadius: 1,
+            offset: const Offset(0, 8),
+          ),
+          // Inner highlight for depth
+          BoxShadow(
+            color: Colors.black.withValues(alpha: 0.04),
+            blurRadius: 8,
+            spreadRadius: 0,
+            offset: const Offset(0, 3),
           ),
         ],
       ),

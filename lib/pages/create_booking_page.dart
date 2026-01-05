@@ -1,3 +1,4 @@
+
 import 'package:flutter/material.dart';
 import 'package:cloud_firestore/cloud_firestore.dart';
 import '../controllers/auth_controller.dart';
@@ -23,6 +24,7 @@ class _CreateBookingPageState extends State<CreateBookingPage>
   final BookingController _bookingController = BookingController();
   final FirebaseFirestore _db = FirebaseFirestore.instance;
   final TextEditingController _searchController = TextEditingController();
+  final ScrollController _scrollController = ScrollController();
 
   int _currentStep = 0;
   String _searchQuery = '';
@@ -111,6 +113,7 @@ class _CreateBookingPageState extends State<CreateBookingPage>
   @override
   void dispose() {
     _searchController.dispose();
+    _scrollController.dispose();
     _stepAnimationController.dispose();
     _contentAnimationController.dispose();
     super.dispose();
@@ -265,24 +268,38 @@ class _CreateBookingPageState extends State<CreateBookingPage>
 
   Widget _buildHorizontalStepIndicators() {
     return Row(
+      crossAxisAlignment: CrossAxisAlignment.center,
       children: List.generate(_steps.length * 2 - 1, (index) {
         if (index.isOdd) {
           // Connector line
           final stepIndex = index ~/ 2;
           final isCompleted = stepIndex < _currentStep;
           return Expanded(
-            child: AnimatedContainer(
-              duration: const Duration(milliseconds: 300),
-              height: 3,
-              margin: const EdgeInsets.symmetric(horizontal: 4),
-              decoration: BoxDecoration(
-                borderRadius: BorderRadius.circular(2),
-                gradient: isCompleted
-                    ? const LinearGradient(
-                        colors: [Color(0xFF667EEA), Color(0xFF64FFDA)],
-                      )
-                    : null,
-                color: isCompleted ? null : Colors.white.withOpacity(0.2),
+            child: Padding(
+              padding: const EdgeInsets.only(bottom: 20),
+              child: AnimatedContainer(
+                duration: const Duration(milliseconds: 400),
+                curve: Curves.easeOutCubic,
+                height: isCompleted ? 3 : 2,
+                margin: const EdgeInsets.symmetric(horizontal: 4),
+                decoration: BoxDecoration(
+                  borderRadius: BorderRadius.circular(2),
+                  gradient: isCompleted
+                      ? const LinearGradient(
+                          colors: [Color(0xFF667EEA), Color(0xFF764BA2)],
+                        )
+                      : null,
+                  color: isCompleted ? null : Colors.white.withOpacity(0.2),
+                  boxShadow: isCompleted
+                      ? [
+                          BoxShadow(
+                            color: const Color(0xFF667EEA).withOpacity(0.3),
+                            blurRadius: 4,
+                            spreadRadius: 0,
+                          ),
+                        ]
+                      : null,
+                ),
               ),
             ),
           );
@@ -307,29 +324,45 @@ class _CreateBookingPageState extends State<CreateBookingPage>
         }
       },
       child: AnimatedContainer(
-        duration: const Duration(milliseconds: 300),
+        duration: const Duration(milliseconds: 400),
         curve: Curves.easeOutCubic,
+        transform: isActive
+            ? (Matrix4.identity()..scale(1.0))
+            : (Matrix4.identity()..scale(0.9)),
+        transformAlignment: Alignment.center,
         child: Column(
           children: [
             AnimatedContainer(
-              duration: const Duration(milliseconds: 300),
-              width: isActive ? 52 : 44,
-              height: isActive ? 52 : 44,
+              duration: const Duration(milliseconds: 400),
+              curve: Curves.easeOutCubic,
+              width: isActive ? 52 : 40,
+              height: isActive ? 52 : 40,
               decoration: BoxDecoration(
                 shape: BoxShape.circle,
-                gradient: isActive || isCompleted
+                gradient: isActive
                     ? const LinearGradient(
                         begin: Alignment.topLeft,
                         end: Alignment.bottomRight,
                         colors: [Color(0xFF667EEA), Color(0xFF764BA2)],
                       )
-                    : null,
+                    : isCompleted
+                        ? const LinearGradient(
+                            begin: Alignment.topLeft,
+                            end: Alignment.bottomRight,
+                            colors: [Color(0xFF667EEA), Color(0xFF764BA2)],
+                          )
+                        : null,
                 color: !isActive && !isCompleted
-                    ? Colors.white.withOpacity(0.15)
+                    ? Colors.white.withOpacity(0.12)
                     : null,
-                border: isActive
-                    ? Border.all(color: Colors.white.withOpacity(0.5), width: 2)
-                    : null,
+                border: Border.all(
+                  color: isActive
+                      ? Colors.white.withOpacity(0.6)
+                      : isCompleted
+                          ? Colors.white.withOpacity(0.25)
+                          : Colors.white.withOpacity(0.15),
+                  width: isActive ? 2.5 : 1.5,
+                ),
                 boxShadow: isActive
                     ? [
                         BoxShadow(
@@ -338,23 +371,34 @@ class _CreateBookingPageState extends State<CreateBookingPage>
                           spreadRadius: 2,
                         ),
                       ]
-                    : null,
+                    : isCompleted
+                        ? [
+                            BoxShadow(
+                              color: const Color(0xFF667EEA).withOpacity(0.2),
+                              blurRadius: 6,
+                              spreadRadius: 0,
+                            ),
+                          ]
+                        : null,
               ),
               child: Icon(
                 isCompleted ? Icons.check_rounded : step['icon'],
                 color: Colors.white,
-                size: isActive ? 24 : 20,
+                size: isActive ? 24 : 18,
               ),
             ),
             const SizedBox(height: 8),
             AnimatedDefaultTextStyle(
-              duration: const Duration(milliseconds: 300),
+              duration: const Duration(milliseconds: 400),
               style: TextStyle(
                 fontSize: isActive ? 12 : 10,
-                fontWeight: isActive ? FontWeight.w700 : FontWeight.w500,
-                color: isActive || isCompleted
+                fontWeight: isActive ? FontWeight.w700 : FontWeight.w600,
+                color: isActive
                     ? Colors.white
-                    : Colors.white.withOpacity(0.5),
+                    : isCompleted
+                        ? Colors.white.withOpacity(0.9)
+                        : Colors.white.withOpacity(0.5),
+                letterSpacing: 0.2,
               ),
               child: Text(step['title']),
             ),
@@ -375,6 +419,7 @@ class _CreateBookingPageState extends State<CreateBookingPage>
 
   Widget _buildStepContent() {
     return SingleChildScrollView(
+      controller: _currentStep == 0 ? _scrollController : null,
       physics: const BouncingScrollPhysics(),
       padding: const EdgeInsets.all(20),
       child: Column(
@@ -460,10 +505,22 @@ class _CreateBookingPageState extends State<CreateBookingPage>
     return Container(
       padding: const EdgeInsets.all(20),
       decoration: BoxDecoration(
-        color: Colors.white,
+        gradient: LinearGradient(
+          begin: Alignment.topLeft,
+          end: Alignment.bottomRight,
+          colors: [
+            const Color(0xFF0a0a1a).withOpacity(0.95),
+            const Color(0xFF12122a).withOpacity(0.95),
+            const Color(0xFF1a1a3e).withOpacity(0.95),
+          ],
+        ),
+        borderRadius: const BorderRadius.only(
+          topLeft: Radius.circular(24),
+          topRight: Radius.circular(24),
+        ),
         boxShadow: [
           BoxShadow(
-            color: Colors.black.withOpacity(0.05),
+            color: Colors.black.withOpacity(0.2),
             blurRadius: 20,
             offset: const Offset(0, -5),
           ),
@@ -476,16 +533,25 @@ class _CreateBookingPageState extends State<CreateBookingPage>
             // Back Button
             if (_currentStep > 0)
               Expanded(
-                child: OutlinedButton.icon(
-                  onPressed: () => _animateToStep(_currentStep - 1),
-                  icon: const Icon(Icons.arrow_back_rounded),
-                  label: const Text('Back'),
-                  style: OutlinedButton.styleFrom(
-                    foregroundColor: const Color(0xFF667EEA),
-                    side: const BorderSide(color: Color(0xFF667EEA)),
-                    padding: const EdgeInsets.symmetric(vertical: 16),
-                    shape: RoundedRectangleBorder(
-                      borderRadius: BorderRadius.circular(16),
+                child: Container(
+                  decoration: BoxDecoration(
+                    borderRadius: BorderRadius.circular(16),
+                    border: Border.all(
+                      color: const Color(0xFF667EEA).withOpacity(0.5),
+                      width: 1.5,
+                    ),
+                  ),
+                  child: TextButton.icon(
+                    onPressed: () => _animateToStep(_currentStep - 1),
+                    icon: const Icon(Icons.arrow_back_rounded, size: 20),
+                    label: const Text('Back'),
+                    style: TextButton.styleFrom(
+                      foregroundColor: Colors.white,
+                      backgroundColor: Colors.transparent,
+                      padding: const EdgeInsets.symmetric(vertical: 16),
+                      shape: RoundedRectangleBorder(
+                        borderRadius: BorderRadius.circular(16),
+                      ),
                     ),
                   ),
                 ),
@@ -496,41 +562,69 @@ class _CreateBookingPageState extends State<CreateBookingPage>
             Expanded(
               flex: _currentStep > 0 ? 2 : 1,
               child: _currentStep < 3
-                  ? ElevatedButton.icon(
-                      onPressed: _onStepContinue,
-                      icon: const Icon(Icons.arrow_forward_rounded),
-                      label: const Text('Continue'),
-                      style: ElevatedButton.styleFrom(
-                        backgroundColor: const Color(0xFF667EEA),
-                        foregroundColor: Colors.white,
-                        padding: const EdgeInsets.symmetric(vertical: 16),
-                        elevation: 0,
-                        shape: RoundedRectangleBorder(
-                          borderRadius: BorderRadius.circular(16),
+                  ? Container(
+                      decoration: BoxDecoration(
+                        borderRadius: BorderRadius.circular(16),
+                        gradient: const LinearGradient(
+                          colors: [Color(0xFF667EEA), Color(0xFF764BA2)],
+                        ),
+                        boxShadow: [
+                          BoxShadow(
+                            color: const Color(0xFF667EEA).withOpacity(0.4),
+                            blurRadius: 12,
+                            offset: const Offset(0, 4),
+                          ),
+                        ],
+                      ),
+                      child: TextButton.icon(
+                        onPressed: _onStepContinue,
+                        icon: const Icon(Icons.arrow_forward_rounded, size: 20),
+                        label: const Text('Continue'),
+                        style: TextButton.styleFrom(
+                          foregroundColor: Colors.white,
+                          backgroundColor: Colors.transparent,
+                          padding: const EdgeInsets.symmetric(vertical: 16),
+                          shape: RoundedRectangleBorder(
+                            borderRadius: BorderRadius.circular(16),
+                          ),
                         ),
                       ),
                     )
-                  : ElevatedButton.icon(
-                      onPressed: _isLoading ? null : _confirmBooking,
-                      icon: _isLoading
-                          ? const SizedBox(
-                              width: 20,
-                              height: 20,
-                              child: CircularProgressIndicator(
-                                strokeWidth: 2,
-                                color: Colors.white,
-                              ),
-                            )
-                          : const Icon(Icons.check_circle_rounded),
-                      label:
-                          Text(_isLoading ? 'Booking...' : 'Confirm Booking'),
-                      style: ElevatedButton.styleFrom(
-                        backgroundColor: const Color(0xFF10B981),
-                        foregroundColor: Colors.white,
-                        padding: const EdgeInsets.symmetric(vertical: 16),
-                        elevation: 0,
-                        shape: RoundedRectangleBorder(
-                          borderRadius: BorderRadius.circular(16),
+                  : Container(
+                      decoration: BoxDecoration(
+                        borderRadius: BorderRadius.circular(16),
+                        gradient: const LinearGradient(
+                          colors: [Color(0xFF10B981), Color(0xFF059669)],
+                        ),
+                        boxShadow: [
+                          BoxShadow(
+                            color: const Color(0xFF10B981).withOpacity(0.4),
+                            blurRadius: 12,
+                            offset: const Offset(0, 4),
+                          ),
+                        ],
+                      ),
+                      child: TextButton.icon(
+                        onPressed: _isLoading ? null : _confirmBooking,
+                        icon: _isLoading
+                            ? const SizedBox(
+                                width: 20,
+                                height: 20,
+                                child: CircularProgressIndicator(
+                                  strokeWidth: 2,
+                                  color: Colors.white,
+                                ),
+                              )
+                            : const Icon(Icons.check_circle_rounded, size: 20),
+                        label:
+                            Text(_isLoading ? 'Booking...' : 'Confirm Booking'),
+                        style: TextButton.styleFrom(
+                          foregroundColor: Colors.white,
+                          backgroundColor: Colors.transparent,
+                          padding: const EdgeInsets.symmetric(vertical: 16),
+                          shape: RoundedRectangleBorder(
+                            borderRadius: BorderRadius.circular(16),
+                          ),
                         ),
                       ),
                     ),
@@ -606,6 +700,7 @@ class _CreateBookingPageState extends State<CreateBookingPage>
         // Preselected Provider Banner
         if (_isPreselected) ...[
           TweenAnimationBuilder<double>(
+            key: const ValueKey('preselected_banner'),
             tween: Tween(begin: 0.0, end: 1.0),
             duration: const Duration(milliseconds: 500),
             builder: (context, value, child) {
@@ -688,6 +783,12 @@ class _CreateBookingPageState extends State<CreateBookingPage>
           const SizedBox(height: 20),
         ],
 
+        // Selected Services Summary - at the top
+        if (_selectedServices.isNotEmpty) ...[
+          _buildServicesSummaryCard(),
+          const SizedBox(height: 20),
+        ],
+
         // Section Title
         Row(
           children: [
@@ -718,6 +819,7 @@ class _CreateBookingPageState extends State<CreateBookingPage>
 
         // Providers List
         StreamBuilder<QuerySnapshot>(
+          key: const ValueKey('providers_stream'),
           stream: _db.collection('providers').snapshots(),
           builder: (context, snapshot) {
             if (snapshot.connectionState == ConnectionState.waiting) {
@@ -786,7 +888,9 @@ class _CreateBookingPageState extends State<CreateBookingPage>
                 final data = provider.data() as Map<String, dynamic>;
                 final isSelected = _selectedProvider?['id'] == provider.id;
 
+                // Use ValueKey to prevent animation replay on rebuild
                 return TweenAnimationBuilder<double>(
+                  key: ValueKey('provider_anim_${provider.id}'),
                   tween: Tween(begin: 0.0, end: 1.0),
                   duration: Duration(milliseconds: 300 + (index * 100)),
                   builder: (context, value, child) {
@@ -801,12 +905,6 @@ class _CreateBookingPageState extends State<CreateBookingPage>
             );
           },
         ),
-
-        // Selected Services Summary
-        if (_selectedServices.isNotEmpty) ...[
-          const SizedBox(height: 24),
-          _buildServicesSummaryCard(),
-        ],
       ],
     );
   }
@@ -863,29 +961,38 @@ class _CreateBookingPageState extends State<CreateBookingPage>
   Widget _buildProviderCard(
       DocumentSnapshot provider, Map<String, dynamic> data, bool isSelected) {
     return AnimatedContainer(
+      key: ValueKey('provider_card_${provider.id}'),
       duration: const Duration(milliseconds: 300),
       margin: const EdgeInsets.only(bottom: 12),
       decoration: BoxDecoration(
         color: Colors.white,
         borderRadius: BorderRadius.circular(20),
         border: Border.all(
-          color: isSelected ? const Color(0xFF667EEA) : Colors.transparent,
-          width: 2,
+          color: isSelected
+              ? const Color(0xFF667EEA)
+              : const Color(0xFF667EEA).withOpacity(0.2),
+          width: isSelected ? 2 : 1.5,
         ),
         boxShadow: [
           BoxShadow(
             color: isSelected
-                ? const Color(0xFF667EEA).withOpacity(0.2)
-                : Colors.black.withOpacity(0.05),
-            blurRadius: isSelected ? 20 : 10,
-            offset: const Offset(0, 4),
+                ? const Color(0xFF667EEA).withOpacity(0.25)
+                : const Color(0xFF667EEA).withOpacity(0.1),
+            blurRadius: isSelected ? 24 : 16,
+            offset: Offset(0, isSelected ? 6 : 4),
+            spreadRadius: isSelected ? 1 : 0,
+          ),
+          BoxShadow(
+            color: Colors.black.withOpacity(0.08),
+            blurRadius: 8,
+            offset: const Offset(0, 2),
           ),
         ],
       ),
       child: Theme(
         data: Theme.of(context).copyWith(dividerColor: Colors.transparent),
         child: ExpansionTile(
-          initiallyExpanded: isSelected && _isPreselected,
+          initiallyExpanded: isSelected,
           tilePadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
           childrenPadding: EdgeInsets.zero,
           leading: Container(
@@ -990,6 +1097,7 @@ class _CreateBookingPageState extends State<CreateBookingPage>
 
   Widget _buildServicesSection(String providerId) {
     return StreamBuilder<QuerySnapshot>(
+      key: ValueKey('services_stream_$providerId'),
       stream: _db
           .collection('services')
           .where('provider_id', isEqualTo: providerId)
@@ -1161,6 +1269,7 @@ class _CreateBookingPageState extends State<CreateBookingPage>
 
   Widget _buildServicesSummaryCard() {
     return TweenAnimationBuilder<double>(
+      key: const ValueKey('services_summary_card'),
       tween: Tween(begin: 0.0, end: 1.0),
       duration: const Duration(milliseconds: 400),
       builder: (context, value, child) {
@@ -1319,11 +1428,21 @@ class _CreateBookingPageState extends State<CreateBookingPage>
               decoration: BoxDecoration(
                 color: Colors.white,
                 borderRadius: BorderRadius.circular(20),
+                border: Border.all(
+                  color: const Color(0xFF667EEA).withOpacity(0.2),
+                  width: 1.5,
+                ),
                 boxShadow: [
                   BoxShadow(
-                    color: const Color(0xFF667EEA).withOpacity(0.1),
-                    blurRadius: 20,
-                    offset: const Offset(0, 4),
+                    color: const Color(0xFF667EEA).withOpacity(0.15),
+                    blurRadius: 24,
+                    offset: const Offset(0, 6),
+                    spreadRadius: 1,
+                  ),
+                  BoxShadow(
+                    color: Colors.black.withOpacity(0.08),
+                    blurRadius: 10,
+                    offset: const Offset(0, 2),
                   ),
                 ],
               ),
@@ -1423,88 +1542,10 @@ class _CreateBookingPageState extends State<CreateBookingPage>
           ),
         const SizedBox(height: 20),
 
-        // Section Title
-        Row(
-          children: [
-            Container(
-              width: 4,
-              height: 20,
-              decoration: BoxDecoration(
-                gradient: const LinearGradient(
-                  begin: Alignment.topCenter,
-                  end: Alignment.bottomCenter,
-                  colors: [Color(0xFF667EEA), Color(0xFF764BA2)],
-                ),
-                borderRadius: BorderRadius.circular(2),
-              ),
-            ),
-            const SizedBox(width: 10),
-            const Text(
-              'Select Your Date',
-              style: TextStyle(
-                fontSize: 18,
-                fontWeight: FontWeight.w700,
-                color: Color(0xFF1a1a2e),
-              ),
-            ),
-          ],
-        ),
-        const SizedBox(height: 20),
-
-        // Modern Calendar Container
-        TweenAnimationBuilder<double>(
-          tween: Tween(begin: 0.0, end: 1.0),
-          duration: const Duration(milliseconds: 500),
-          builder: (context, value, child) {
-            return Transform.scale(
-              scale: 0.95 + (0.05 * value),
-              child: Opacity(opacity: value, child: child),
-            );
-          },
-          child: Container(
-            decoration: BoxDecoration(
-              color: Colors.white,
-              borderRadius: BorderRadius.circular(24),
-              boxShadow: [
-                BoxShadow(
-                  color: const Color(0xFF667EEA).withOpacity(0.1),
-                  blurRadius: 30,
-                  offset: const Offset(0, 10),
-                ),
-              ],
-            ),
-            child: Theme(
-              data: Theme.of(context).copyWith(
-                colorScheme: const ColorScheme.light(
-                  primary: Color(0xFF667EEA),
-                  onPrimary: Colors.white,
-                  surface: Colors.white,
-                  onSurface: Color(0xFF1a1a2e),
-                ),
-                textButtonTheme: TextButtonThemeData(
-                  style: TextButton.styleFrom(
-                    foregroundColor: const Color(0xFF667EEA),
-                  ),
-                ),
-              ),
-              child: CalendarDatePicker(
-                initialDate: _selectedDate ?? DateTime.now(),
-                firstDate: DateTime.now(),
-                lastDate: DateTime.now().add(const Duration(days: 90)),
-                onDateChanged: (date) {
-                  setState(() {
-                    _selectedDate = date;
-                  });
-                },
-              ),
-            ),
-          ),
-        ),
-
-        // Selected Date Display
+        // Selected Date Display - moved to top
         if (_selectedDate != null) ...[
-          const SizedBox(height: 20),
           TweenAnimationBuilder<double>(
+            key: const ValueKey('selected_date_card'),
             tween: Tween(begin: 0.0, end: 1.0),
             duration: const Duration(milliseconds: 400),
             builder: (context, value, child) {
@@ -1522,11 +1563,21 @@ class _CreateBookingPageState extends State<CreateBookingPage>
                   colors: [Color(0xFF667EEA), Color(0xFF764BA2)],
                 ),
                 borderRadius: BorderRadius.circular(20),
+                border: Border.all(
+                  color: Colors.white.withOpacity(0.3),
+                  width: 1.5,
+                ),
                 boxShadow: [
                   BoxShadow(
-                    color: const Color(0xFF667EEA).withOpacity(0.3),
-                    blurRadius: 20,
-                    offset: const Offset(0, 8),
+                    color: const Color(0xFF667EEA).withOpacity(0.4),
+                    blurRadius: 24,
+                    offset: const Offset(0, 10),
+                    spreadRadius: 1,
+                  ),
+                  BoxShadow(
+                    color: Colors.black.withOpacity(0.15),
+                    blurRadius: 12,
+                    offset: const Offset(0, 4),
                   ),
                 ],
               ),
@@ -1602,7 +1653,97 @@ class _CreateBookingPageState extends State<CreateBookingPage>
               ),
             ),
           ),
+          const SizedBox(height: 20),
         ],
+
+        // Section Title
+        Row(
+          children: [
+            Container(
+              width: 4,
+              height: 20,
+              decoration: BoxDecoration(
+                gradient: const LinearGradient(
+                  begin: Alignment.topCenter,
+                  end: Alignment.bottomCenter,
+                  colors: [Color(0xFF667EEA), Color(0xFF764BA2)],
+                ),
+                borderRadius: BorderRadius.circular(2),
+              ),
+            ),
+            const SizedBox(width: 10),
+            const Text(
+              'Select Your Date',
+              style: TextStyle(
+                fontSize: 18,
+                fontWeight: FontWeight.w700,
+                color: Color(0xFF1a1a2e),
+              ),
+            ),
+          ],
+        ),
+        const SizedBox(height: 20),
+
+        // Modern Calendar Container
+        TweenAnimationBuilder<double>(
+          key: const ValueKey('calendar_container'),
+          tween: Tween(begin: 0.0, end: 1.0),
+          duration: const Duration(milliseconds: 500),
+          builder: (context, value, child) {
+            return Transform.scale(
+              scale: 0.95 + (0.05 * value),
+              child: Opacity(opacity: value, child: child),
+            );
+          },
+          child: Container(
+            decoration: BoxDecoration(
+              color: Colors.white,
+              borderRadius: BorderRadius.circular(24),
+              border: Border.all(
+                color: const Color(0xFF667EEA).withOpacity(0.2),
+                width: 1.5,
+              ),
+              boxShadow: [
+                BoxShadow(
+                  color: const Color(0xFF667EEA).withOpacity(0.15),
+                  blurRadius: 30,
+                  offset: const Offset(0, 10),
+                  spreadRadius: 1,
+                ),
+                BoxShadow(
+                  color: Colors.black.withOpacity(0.08),
+                  blurRadius: 12,
+                  offset: const Offset(0, 4),
+                ),
+              ],
+            ),
+            child: Theme(
+              data: Theme.of(context).copyWith(
+                colorScheme: const ColorScheme.light(
+                  primary: Color(0xFF667EEA),
+                  onPrimary: Colors.white,
+                  surface: Colors.white,
+                  onSurface: Color(0xFF1a1a2e),
+                ),
+                textButtonTheme: TextButtonThemeData(
+                  style: TextButton.styleFrom(
+                    foregroundColor: const Color(0xFF667EEA),
+                  ),
+                ),
+              ),
+              child: CalendarDatePicker(
+                initialDate: _selectedDate ?? DateTime.now(),
+                firstDate: DateTime.now(),
+                lastDate: DateTime.now().add(const Duration(days: 90)),
+                onDateChanged: (date) {
+                  setState(() {
+                    _selectedDate = date;
+                  });
+                },
+              ),
+            ),
+          ),
+        ),
       ],
     );
   }
@@ -1702,11 +1843,21 @@ class _CreateBookingPageState extends State<CreateBookingPage>
                     decoration: BoxDecoration(
                       color: Colors.white,
                       borderRadius: BorderRadius.circular(20),
+                      border: Border.all(
+                        color: const Color(0xFF667EEA).withOpacity(0.2),
+                        width: 1.5,
+                      ),
                       boxShadow: [
                         BoxShadow(
-                          color: const Color(0xFF667EEA).withOpacity(0.1),
-                          blurRadius: 20,
-                          offset: const Offset(0, 4),
+                          color: const Color(0xFF667EEA).withOpacity(0.15),
+                          blurRadius: 24,
+                          offset: const Offset(0, 6),
+                          spreadRadius: 1,
+                        ),
+                        BoxShadow(
+                          color: Colors.black.withOpacity(0.08),
+                          blurRadius: 10,
+                          offset: const Offset(0, 2),
                         ),
                       ],
                     ),
@@ -1802,6 +1953,103 @@ class _CreateBookingPageState extends State<CreateBookingPage>
                 ),
                 const SizedBox(height: 24),
 
+                // Selected Time Display - moved to top
+                if (_selectedTime != null) ...[
+                  TweenAnimationBuilder<double>(
+                    key: const ValueKey('selected_time_card'),
+                    tween: Tween(begin: 0.0, end: 1.0),
+                    duration: const Duration(milliseconds: 400),
+                    builder: (context, value, child) {
+                      return Transform.scale(
+                        scale: 0.95 + (0.05 * value),
+                        child: Opacity(opacity: value, child: child),
+                      );
+                    },
+                    child: Container(
+                      padding: const EdgeInsets.all(20),
+                      decoration: BoxDecoration(
+                        gradient: const LinearGradient(
+                          begin: Alignment.topLeft,
+                          end: Alignment.bottomRight,
+                          colors: [Color(0xFF10B981), Color(0xFF059669)],
+                        ),
+                        borderRadius: BorderRadius.circular(20),
+                        border: Border.all(
+                          color: Colors.white.withOpacity(0.3),
+                          width: 1.5,
+                        ),
+                        boxShadow: [
+                          BoxShadow(
+                            color: const Color(0xFF10B981).withOpacity(0.4),
+                            blurRadius: 24,
+                            offset: const Offset(0, 10),
+                            spreadRadius: 1,
+                          ),
+                          BoxShadow(
+                            color: Colors.black.withOpacity(0.15),
+                            blurRadius: 12,
+                            offset: const Offset(0, 4),
+                          ),
+                        ],
+                      ),
+                      child: Row(
+                        children: [
+                          Container(
+                            padding: const EdgeInsets.all(14),
+                            decoration: BoxDecoration(
+                              color: Colors.white.withOpacity(0.2),
+                              borderRadius: BorderRadius.circular(14),
+                            ),
+                            child: const Icon(
+                              Icons.schedule_rounded,
+                              color: Colors.white,
+                              size: 28,
+                            ),
+                          ),
+                          const SizedBox(width: 16),
+                          Expanded(
+                            child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                Text(
+                                  'Selected Time',
+                                  style: TextStyle(
+                                    fontSize: 12,
+                                    fontWeight: FontWeight.w500,
+                                    color: Colors.white.withOpacity(0.8),
+                                  ),
+                                ),
+                                const SizedBox(height: 4),
+                                Text(
+                                  _selectedTime!,
+                                  style: const TextStyle(
+                                    fontSize: 28,
+                                    fontWeight: FontWeight.w800,
+                                    color: Colors.white,
+                                  ),
+                                ),
+                              ],
+                            ),
+                          ),
+                          Container(
+                            padding: const EdgeInsets.all(10),
+                            decoration: BoxDecoration(
+                              color: Colors.white.withOpacity(0.2),
+                              shape: BoxShape.circle,
+                            ),
+                            child: const Icon(
+                              Icons.check_rounded,
+                              color: Colors.white,
+                              size: 24,
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                  ),
+                  const SizedBox(height: 20),
+                ],
+
                 // Section Title
                 Row(
                   children: [
@@ -1832,6 +2080,7 @@ class _CreateBookingPageState extends State<CreateBookingPage>
 
                 // Time Slots Grid
                 TweenAnimationBuilder<double>(
+                  key: const ValueKey('time_slots_grid'),
                   tween: Tween(begin: 0.0, end: 1.0),
                   duration: const Duration(milliseconds: 500),
                   builder: (context, value, child) {
@@ -1947,92 +2196,6 @@ class _CreateBookingPageState extends State<CreateBookingPage>
                     ],
                   ),
                 ),
-
-                // Selected Time Display
-                if (_selectedTime != null) ...[
-                  const SizedBox(height: 20),
-                  TweenAnimationBuilder<double>(
-                    tween: Tween(begin: 0.0, end: 1.0),
-                    duration: const Duration(milliseconds: 400),
-                    builder: (context, value, child) {
-                      return Transform.scale(
-                        scale: 0.95 + (0.05 * value),
-                        child: Opacity(opacity: value, child: child),
-                      );
-                    },
-                    child: Container(
-                      padding: const EdgeInsets.all(20),
-                      decoration: BoxDecoration(
-                        gradient: const LinearGradient(
-                          begin: Alignment.topLeft,
-                          end: Alignment.bottomRight,
-                          colors: [Color(0xFF10B981), Color(0xFF059669)],
-                        ),
-                        borderRadius: BorderRadius.circular(20),
-                        boxShadow: [
-                          BoxShadow(
-                            color: const Color(0xFF10B981).withOpacity(0.3),
-                            blurRadius: 20,
-                            offset: const Offset(0, 8),
-                          ),
-                        ],
-                      ),
-                      child: Row(
-                        children: [
-                          Container(
-                            padding: const EdgeInsets.all(14),
-                            decoration: BoxDecoration(
-                              color: Colors.white.withOpacity(0.2),
-                              borderRadius: BorderRadius.circular(14),
-                            ),
-                            child: const Icon(
-                              Icons.schedule_rounded,
-                              color: Colors.white,
-                              size: 28,
-                            ),
-                          ),
-                          const SizedBox(width: 16),
-                          Expanded(
-                            child: Column(
-                              crossAxisAlignment: CrossAxisAlignment.start,
-                              children: [
-                                Text(
-                                  'Selected Time',
-                                  style: TextStyle(
-                                    fontSize: 12,
-                                    fontWeight: FontWeight.w500,
-                                    color: Colors.white.withOpacity(0.8),
-                                  ),
-                                ),
-                                const SizedBox(height: 4),
-                                Text(
-                                  _selectedTime!,
-                                  style: const TextStyle(
-                                    fontSize: 28,
-                                    fontWeight: FontWeight.w800,
-                                    color: Colors.white,
-                                  ),
-                                ),
-                              ],
-                            ),
-                          ),
-                          Container(
-                            padding: const EdgeInsets.all(10),
-                            decoration: BoxDecoration(
-                              color: Colors.white.withOpacity(0.2),
-                              shape: BoxShape.circle,
-                            ),
-                            child: const Icon(
-                              Icons.check_rounded,
-                              color: Colors.white,
-                              size: 24,
-                            ),
-                          ),
-                        ],
-                      ),
-                    ),
-                  ),
-                ],
               ],
             );
           },
@@ -2298,8 +2461,8 @@ class _CreateBookingPageState extends State<CreateBookingPage>
                                   ? '${weekDays[_selectedDate!.weekday - 1]}\n${_selectedDate!.day} ${months[_selectedDate!.month - 1]}'
                                   : '',
                               gradient: const [
-                                Color(0xFF667EEA),
-                                Color(0xFF764BA2)
+                                Color(0xFFEC4899),
+                                Color(0xFFDB2777)
                               ],
                             ),
                           ),
@@ -2310,8 +2473,8 @@ class _CreateBookingPageState extends State<CreateBookingPage>
                               label: 'Time',
                               value: _selectedTime ?? '',
                               gradient: const [
-                                Color(0xFF06B6D4),
-                                Color(0xFF0891B2)
+                                Color(0xFF8B5CF6),
+                                Color(0xFF7C3AED)
                               ],
                             ),
                           ),
@@ -2323,8 +2486,26 @@ class _CreateBookingPageState extends State<CreateBookingPage>
                       Container(
                         padding: const EdgeInsets.all(16),
                         decoration: BoxDecoration(
-                          color: const Color(0xFFF8FAFC),
+                          gradient: LinearGradient(
+                            begin: Alignment.topLeft,
+                            end: Alignment.bottomRight,
+                            colors: [
+                              const Color(0xFFF8FAFC),
+                              const Color(0xFFE0E7FF).withOpacity(0.3),
+                            ],
+                          ),
                           borderRadius: BorderRadius.circular(16),
+                          border: Border.all(
+                            color: const Color(0xFF667EEA).withOpacity(0.15),
+                            width: 1.5,
+                          ),
+                          boxShadow: [
+                            BoxShadow(
+                              color: const Color(0xFF667EEA).withOpacity(0.08),
+                              blurRadius: 16,
+                              offset: const Offset(0, 4),
+                            ),
+                          ],
                         ),
                         child: Column(
                           crossAxisAlignment: CrossAxisAlignment.start,
@@ -2378,8 +2559,16 @@ class _CreateBookingPageState extends State<CreateBookingPage>
                                     color: Colors.white,
                                     borderRadius: BorderRadius.circular(10),
                                     border: Border.all(
-                                      color: Colors.grey.withOpacity(0.1),
+                                      color: const Color(0xFF667EEA).withOpacity(0.2),
+                                      width: 1.2,
                                     ),
+                                    boxShadow: [
+                                      BoxShadow(
+                                        color: const Color(0xFF667EEA).withOpacity(0.06),
+                                        blurRadius: 8,
+                                        offset: const Offset(0, 2),
+                                      ),
+                                    ],
                                   ),
                                   child: Row(
                                     children: [
@@ -2428,14 +2617,27 @@ class _CreateBookingPageState extends State<CreateBookingPage>
                             begin: Alignment.topLeft,
                             end: Alignment.bottomRight,
                             colors: [
-                              const Color(0xFF10B981).withOpacity(0.1),
-                              const Color(0xFF059669).withOpacity(0.05),
+                              const Color(0xFF34D399).withOpacity(0.15),
+                              const Color(0xFF10B981).withOpacity(0.08),
                             ],
                           ),
                           borderRadius: BorderRadius.circular(16),
                           border: Border.all(
-                            color: const Color(0xFF10B981).withOpacity(0.3),
+                            color: const Color(0xFF10B981).withOpacity(0.4),
+                            width: 1.5,
                           ),
+                          boxShadow: [
+                            BoxShadow(
+                              color: const Color(0xFF10B981).withOpacity(0.15),
+                              blurRadius: 20,
+                              offset: const Offset(0, 6),
+                            ),
+                            BoxShadow(
+                              color: Colors.black.withOpacity(0.05),
+                              blurRadius: 10,
+                              offset: const Offset(0, 3),
+                            ),
+                          ],
                         ),
                         child: Column(
                           children: [
@@ -2594,11 +2796,25 @@ class _CreateBookingPageState extends State<CreateBookingPage>
     return Container(
       padding: const EdgeInsets.all(16),
       decoration: BoxDecoration(
-        color: gradient[0].withOpacity(0.08),
+        color: Colors.white,
         borderRadius: BorderRadius.circular(16),
         border: Border.all(
-          color: gradient[0].withOpacity(0.2),
+          color: gradient[0].withOpacity(0.25),
+          width: 1.5,
         ),
+        boxShadow: [
+          BoxShadow(
+            color: gradient[0].withOpacity(0.2),
+            blurRadius: 16,
+            offset: const Offset(0, 6),
+            spreadRadius: 1,
+          ),
+          BoxShadow(
+            color: Colors.black.withOpacity(0.06),
+            blurRadius: 8,
+            offset: const Offset(0, 3),
+          ),
+        ],
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -2608,6 +2824,13 @@ class _CreateBookingPageState extends State<CreateBookingPage>
             decoration: BoxDecoration(
               gradient: LinearGradient(colors: gradient),
               borderRadius: BorderRadius.circular(10),
+              boxShadow: [
+                BoxShadow(
+                  color: gradient[0].withOpacity(0.3),
+                  blurRadius: 8,
+                  offset: const Offset(0, 2),
+                ),
+              ],
             ),
             child: Icon(icon, color: Colors.white, size: 18),
           ),
@@ -2672,18 +2895,50 @@ class _CreateBookingPageState extends State<CreateBookingPage>
       if (_selectedProvider == null || _selectedServices.isEmpty) {
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(
-            content: const Row(
-              children: [
-                Icon(Icons.warning_rounded, color: Colors.white),
-                SizedBox(width: 12),
-                Text('Please select a provider and at least one service'),
-              ],
+            content: Container(
+              padding: const EdgeInsets.symmetric(vertical: 4),
+              child: Row(
+                children: [
+                  Container(
+                    padding: const EdgeInsets.all(8),
+                    decoration: BoxDecoration(
+                      color: Colors.white.withOpacity(0.2),
+                      borderRadius: BorderRadius.circular(10),
+                    ),
+                    child: const Icon(Icons.warning_rounded,
+                        color: Colors.white, size: 22),
+                  ),
+                  const SizedBox(width: 14),
+                  const Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        Text(
+                          'Selection Required',
+                          style: TextStyle(
+                            fontWeight: FontWeight.w700,
+                            fontSize: 14,
+                          ),
+                        ),
+                        SizedBox(height: 2),
+                        Text(
+                          'Please select a provider and at least one service',
+                          style: TextStyle(fontSize: 12, color: Colors.white70),
+                        ),
+                      ],
+                    ),
+                  ),
+                ],
+              ),
             ),
-            backgroundColor: Colors.orange.shade700,
+            backgroundColor: const Color(0xFFB91C1C),
             behavior: SnackBarBehavior.floating,
             shape:
-                RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
-            margin: const EdgeInsets.all(16),
+                RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
+            margin: const EdgeInsets.fromLTRB(16, 0, 16, 100),
+            elevation: 8,
+            duration: const Duration(seconds: 3),
           ),
         );
         return;
@@ -2692,18 +2947,50 @@ class _CreateBookingPageState extends State<CreateBookingPage>
       if (_selectedDate == null) {
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(
-            content: const Row(
-              children: [
-                Icon(Icons.calendar_today_rounded, color: Colors.white),
-                SizedBox(width: 12),
-                Text('Please select a date'),
-              ],
+            content: Container(
+              padding: const EdgeInsets.symmetric(vertical: 4),
+              child: Row(
+                children: [
+                  Container(
+                    padding: const EdgeInsets.all(8),
+                    decoration: BoxDecoration(
+                      color: Colors.white.withOpacity(0.2),
+                      borderRadius: BorderRadius.circular(10),
+                    ),
+                    child: const Icon(Icons.calendar_today_rounded,
+                        color: Colors.white, size: 22),
+                  ),
+                  const SizedBox(width: 14),
+                  const Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        Text(
+                          'Date Required',
+                          style: TextStyle(
+                            fontWeight: FontWeight.w700,
+                            fontSize: 14,
+                          ),
+                        ),
+                        SizedBox(height: 2),
+                        Text(
+                          'Please select a date for your appointment',
+                          style: TextStyle(fontSize: 12, color: Colors.white70),
+                        ),
+                      ],
+                    ),
+                  ),
+                ],
+              ),
             ),
-            backgroundColor: Colors.orange.shade700,
+            backgroundColor: const Color(0xFFB91C1C),
             behavior: SnackBarBehavior.floating,
             shape:
-                RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
-            margin: const EdgeInsets.all(16),
+                RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
+            margin: const EdgeInsets.fromLTRB(16, 0, 16, 100),
+            elevation: 8,
+            duration: const Duration(seconds: 3),
           ),
         );
         return;
@@ -2712,18 +2999,50 @@ class _CreateBookingPageState extends State<CreateBookingPage>
       if (_selectedTime == null) {
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(
-            content: const Row(
-              children: [
-                Icon(Icons.access_time_rounded, color: Colors.white),
-                SizedBox(width: 12),
-                Text('Please select a time slot'),
-              ],
+            content: Container(
+              padding: const EdgeInsets.symmetric(vertical: 4),
+              child: Row(
+                children: [
+                  Container(
+                    padding: const EdgeInsets.all(8),
+                    decoration: BoxDecoration(
+                      color: Colors.white.withOpacity(0.2),
+                      borderRadius: BorderRadius.circular(10),
+                    ),
+                    child: const Icon(Icons.access_time_rounded,
+                        color: Colors.white, size: 22),
+                  ),
+                  const SizedBox(width: 14),
+                  const Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        Text(
+                          'Time Required',
+                          style: TextStyle(
+                            fontWeight: FontWeight.w700,
+                            fontSize: 14,
+                          ),
+                        ),
+                        SizedBox(height: 2),
+                        Text(
+                          'Please select a time slot for your appointment',
+                          style: TextStyle(fontSize: 12, color: Colors.white70),
+                        ),
+                      ],
+                    ),
+                  ),
+                ],
+              ),
             ),
-            backgroundColor: Colors.orange.shade700,
+            backgroundColor: const Color(0xFFB91C1C),
             behavior: SnackBarBehavior.floating,
             shape:
-                RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
-            margin: const EdgeInsets.all(16),
+                RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
+            margin: const EdgeInsets.fromLTRB(16, 0, 16, 100),
+            elevation: 8,
+            duration: const Duration(seconds: 3),
           ),
         );
         return;
@@ -2824,6 +3143,7 @@ class _CreateBookingPageState extends State<CreateBookingPage>
         price: _totalPrice,
         duration: _totalDuration,
         bookingDate: bookingDateTime,
+        timeSlot: _selectedTime ?? '',
       );
 
       if (result['success'] != true) {

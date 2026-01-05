@@ -24,6 +24,7 @@ class _ClientDashboardState extends State<ClientDashboard>
       NotificationController();
   final FirebaseFirestore _db = FirebaseFirestore.instance;
   final TextEditingController _searchController = TextEditingController();
+  final ScrollController _scrollController = ScrollController();
 
   List<Map<String, dynamic>> _searchResults = [];
   bool _isSearching = false;
@@ -63,6 +64,7 @@ class _ClientDashboardState extends State<ClientDashboard>
   @override
   void dispose() {
     _searchController.dispose();
+    _scrollController.dispose();
     _fadeController.dispose();
     _slideController.dispose();
     super.dispose();
@@ -82,16 +84,21 @@ class _ClientDashboardState extends State<ClientDashboard>
         // Remove from favorites
         favorites.remove(providerId);
         if (mounted) {
-          ScaffoldMessenger.of(context).showSnackBar(
-            const SnackBar(content: Text('Removed from favorites')),
+          _showCustomToast(
+            icon: Icons.heart_broken_rounded,
+            message: 'Removed from favorites',
+            gradientColors: [const Color(0xFF667EEA), const Color(0xFF764BA2)],
           );
         }
       } else {
         // Add to favorites
         favorites.add(providerId);
         if (mounted) {
-          ScaffoldMessenger.of(context).showSnackBar(
-            const SnackBar(content: Text('Added to favorites')),
+          _showCustomToast(
+            icon: Icons.favorite_rounded,
+            message: 'Added to favorites',
+            gradientColors: [const Color(0xFFF093FB), const Color(0xFFEC407A)],
+            showSparkle: true,
           );
         }
       }
@@ -100,7 +107,23 @@ class _ClientDashboardState extends State<ClientDashboard>
         'favorite_providers': favorites,
       }, SetOptions(merge: true));
 
-      setState(() {}); // Refresh UI
+      // Refresh UI while preserving scroll position
+      if (mounted) {
+        final scrollPosition = _scrollController.hasClients ? _scrollController.offset : 0.0;
+        setState(() {});
+        // Use multiple callbacks to ensure scroll is restored after rebuild
+        WidgetsBinding.instance.addPostFrameCallback((_) {
+          if (_scrollController.hasClients && mounted) {
+            _scrollController.jumpTo(scrollPosition);
+            // Second callback for safety
+            WidgetsBinding.instance.addPostFrameCallback((_) {
+              if (_scrollController.hasClients && mounted) {
+                _scrollController.jumpTo(scrollPosition);
+              }
+            });
+          }
+        });
+      }
     } catch (e) {
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
@@ -108,6 +131,28 @@ class _ClientDashboardState extends State<ClientDashboard>
         );
       }
     }
+  }
+
+  void _showCustomToast({
+    required IconData icon,
+    required String message,
+    required List<Color> gradientColors,
+    bool showSparkle = false,
+  }) {
+    final overlay = Overlay.of(context);
+    late OverlayEntry overlayEntry;
+    
+    overlayEntry = OverlayEntry(
+      builder: (context) => _AnimatedToast(
+        icon: icon,
+        message: message,
+        gradientColors: gradientColors,
+        showSparkle: showSparkle,
+        onDismiss: () => overlayEntry.remove(),
+      ),
+    );
+    
+    overlay.insert(overlayEntry);
   }
 
   Future<bool> _isFavorite(String providerId) async {
@@ -263,68 +308,65 @@ class _ClientDashboardState extends State<ClientDashboard>
 
     return Scaffold(
       backgroundColor: const Color(0xFFF8FAFC),
-      body: Stack(
-        children: [
-          CustomScrollView(
-            physics: const BouncingScrollPhysics(),
-            slivers: [
-              // Hero Header Section
-              SliverToBoxAdapter(
-                child: _buildHeroHeader(user.uid),
-              ),
+      body: CustomScrollView(
+        controller: _scrollController,
+        physics: const ClampingScrollPhysics(),
+        slivers: [
+          // Hero Header Section
+          SliverToBoxAdapter(
+            child: _buildHeroHeader(user.uid),
+          ),
 
-              // Main Content
-              SliverToBoxAdapter(
-                child: FadeTransition(
-                  opacity: _fadeAnimation,
-                  child: SlideTransition(
-                    position: _slideAnimation,
-                    child: Padding(
-                      padding: const EdgeInsets.symmetric(horizontal: 20),
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          const SizedBox(height: 8),
+          // Main Content
+          SliverToBoxAdapter(
+            child: FadeTransition(
+              opacity: _fadeAnimation,
+              child: SlideTransition(
+                position: _slideAnimation,
+                child: Padding(
+                  padding: const EdgeInsets.symmetric(horizontal: 20),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      const SizedBox(height: 8),
 
-                          // Search Bar
-                          _buildModernSearchBar(),
-                          
-                          // Search Results Dropdown
-                          if (_showSearchResults) const SizedBox(height: 8),
-                          if (_showSearchResults) _buildSearchResults(),
-                          
-                          const SizedBox(height: 28),
+                      // Search Bar
+                      _buildModernSearchBar(),
+                      
+                      // Search Results Dropdown
+                      if (_showSearchResults) const SizedBox(height: 8),
+                      if (_showSearchResults) _buildSearchResults(),
+                      
+                      const SizedBox(height: 28),
 
-                          // Quick Stats Row
-                          _buildQuickStatsRow(user.uid),
-                          const SizedBox(height: 28),
+                      // Quick Stats Row
+                      _buildQuickStatsRow(user.uid),
+                      const SizedBox(height: 28),
 
-                          // Categories Section
-                          _buildCategoriesSection(),
-                          const SizedBox(height: 28),
+                      // Categories Section
+                      _buildCategoriesSection(),
+                      const SizedBox(height: 28),
 
-                          // Quick Actions
-                          _buildQuickActionsSection(),
-                          const SizedBox(height: 28),
+                      // Quick Actions
+                      _buildQuickActionsSection(),
+                      const SizedBox(height: 28),
 
-                          // Favorite Providers
-                          _buildFavoriteProvidersSection(user.uid),
-                          const SizedBox(height: 28),
+                      // Favorite Providers
+                      _buildFavoriteProvidersSection(user.uid),
+                      const SizedBox(height: 28),
 
-                          // Upcoming Bookings
-                          _buildUpcomingBookingsSection(user.uid),
-                          const SizedBox(height: 28),
+                      // Upcoming Bookings
+                      _buildUpcomingBookingsSection(user.uid),
+                      const SizedBox(height: 28),
 
-                          // Top Providers
-                          _buildAvailableProvidersSection(),
-                          const SizedBox(height: 120),
-                        ],
-                      ),
-                    ),
+                      // Top Providers
+                      _buildAvailableProvidersSection(),
+                      const SizedBox(height: 120),
+                    ],
                   ),
                 ),
               ),
-            ],
+            ),
           ),
         ],
       ),
@@ -1090,24 +1132,6 @@ class _ClientDashboardState extends State<ClientDashboard>
                 ),
               ],
             ),
-            GestureDetector(
-              onTap: () => Navigator.pushNamed(context, '/my-bookings'),
-              child: Container(
-                padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
-                decoration: BoxDecoration(
-                  color: const Color(0xFF667EEA).withValues(alpha: 0.1),
-                  borderRadius: BorderRadius.circular(20),
-                ),
-                child: const Text(
-                  'View All',
-                  style: TextStyle(
-                    color: Color(0xFF667EEA),
-                    fontWeight: FontWeight.w700,
-                    fontSize: 12,
-                  ),
-                ),
-              ),
-            ),
           ],
         ),
         const SizedBox(height: 16),
@@ -1116,7 +1140,6 @@ class _ClientDashboardState extends State<ClientDashboard>
               .collection('bookings')
               .where('client_id', isEqualTo: uid)
               .where('status', whereIn: ['pending', 'confirmed'])
-              .limit(3)
               .snapshots(),
           builder: (context, snapshot) {
             if (snapshot.connectionState == ConnectionState.waiting) {
@@ -1177,20 +1200,33 @@ class _ClientDashboardState extends State<ClientDashboard>
               );
             }
 
-            return ListView.builder(
-              shrinkWrap: true,
-              physics: const NeverScrollableScrollPhysics(),
-              itemCount: snapshot.data!.docs.length,
-              itemBuilder: (context, index) {
-                final data = snapshot.data!.docs[index].data() as Map<String, dynamic>;
-                final bookingDate = (data['booking_date'] as Timestamp).toDate();
-                final isConfirmed = data['status'] == 'confirmed';
+            final bookingsList = snapshot.data!.docs;
+            final itemCount = bookingsList.length;
+            final needsScroll = itemCount > 3;
+            
+            if (needsScroll) {
+              return SizedBox(
+                height: 380,
+                child: ListView.builder(
+                  physics: const BouncingScrollPhysics(),
+                  itemCount: itemCount,
+                  itemBuilder: (context, index) {
+                    final data = bookingsList[index].data() as Map<String, dynamic>;
+                    final bookingDate = (data['booking_date'] as Timestamp).toDate();
+                    final isConfirmed = data['status'] == 'confirmed';
+                    final duration = data['total_duration'] ?? data['duration'] ?? 0;
+                    final price = data['total_price'] ?? data['price'] ?? 0.0;
+                    final timeSlot = data['time_slot'] ?? '';
 
-                return Container(
-                  margin: const EdgeInsets.only(bottom: 12),
-                  decoration: BoxDecoration(
-                    color: Colors.white,
-                    borderRadius: BorderRadius.circular(20),
+                    return Container(
+                      margin: const EdgeInsets.only(bottom: 12),
+                      decoration: BoxDecoration(
+                        color: Colors.white,
+                        borderRadius: BorderRadius.circular(20),
+                        border: Border.all(
+                        color: const Color(0xFFF093FB).withOpacity(0.3),
+                        width: 1.5,
+                    ),
                     boxShadow: [
                       BoxShadow(
                         color: Colors.black.withValues(alpha: 0.05),
@@ -1245,42 +1281,108 @@ class _ClientDashboardState extends State<ClientDashboard>
                           child: Column(
                             crossAxisAlignment: CrossAxisAlignment.start,
                             children: [
-                              Text(
-                                data['service_name'] ?? 'Service',
-                                style: const TextStyle(
-                                  fontSize: 15,
-                                  fontWeight: FontWeight.w700,
-                                  color: Color(0xFF1E293B),
-                                ),
+                              Row(
+                                children: [
+                                  Expanded(
+                                    child: Text(
+                                      data['service_name'] ?? 'Service',
+                                      style: const TextStyle(
+                                        fontSize: 15,
+                                        fontWeight: FontWeight.w700,
+                                        color: Color(0xFF1E293B),
+                                      ),
+                                      overflow: TextOverflow.ellipsis,
+                                    ),
+                                  ),
+                                  Container(
+                                    padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
+                                    decoration: BoxDecoration(
+                                      color: isConfirmed
+                                          ? const Color(0xFF10B981).withOpacity(0.1)
+                                          : const Color(0xFFF59E0B).withOpacity(0.1),
+                                      borderRadius: BorderRadius.circular(12),
+                                    ),
+                                    child: Text(
+                                      isConfirmed ? 'Confirmed' : 'Pending',
+                                      style: TextStyle(
+                                        fontSize: 10,
+                                        fontWeight: FontWeight.w700,
+                                        color: isConfirmed
+                                            ? const Color(0xFF10B981)
+                                            : const Color(0xFFF59E0B),
+                                      ),
+                                    ),
+                                  ),
+                                ],
+                              ),
+                              const SizedBox(height: 6),
+                              Row(
+                                children: [
+                                  Icon(
+                                    Icons.person_rounded,
+                                    size: 13,
+                                    color: Colors.grey[400],
+                                  ),
+                                  const SizedBox(width: 4),
+                                  Flexible(
+                                    child: Text(
+                                      data['provider_name'] ?? 'Provider',
+                                      style: TextStyle(
+                                        fontSize: 12,
+                                        color: Colors.grey[600],
+                                      ),
+                                      overflow: TextOverflow.ellipsis,
+                                    ),
+                                  ),
+                                ],
                               ),
                               const SizedBox(height: 4),
                               Row(
                                 children: [
                                   Icon(
-                                    Icons.person_rounded,
-                                    size: 14,
+                                    Icons.access_time_rounded,
+                                    size: 13,
                                     color: Colors.grey[400],
                                   ),
                                   const SizedBox(width: 4),
                                   Text(
-                                    data['provider_name'] ?? 'Provider',
+                                    timeSlot.isNotEmpty ? timeSlot : 'No time set',
+                                    style: TextStyle(
+                                      fontSize: 12,
+                                      fontWeight: FontWeight.w600,
+                                      color: Colors.grey[700],
+                                    ),
+                                  ),
+                                  Text(
+                                    '  •  ',
+                                    style: TextStyle(
+                                      fontSize: 12,
+                                      color: Colors.grey[400],
+                                    ),
+                                  ),
+                                  Text(
+                                    '${duration} min',
                                     style: TextStyle(
                                       fontSize: 12,
                                       color: Colors.grey[600],
                                     ),
                                   ),
-                                  const SizedBox(width: 10),
-                                  Icon(
-                                    Icons.access_time_rounded,
-                                    size: 14,
-                                    color: Colors.grey[400],
-                                  ),
-                                  const SizedBox(width: 4),
-                                  Text(
-                                    data['time_slot'] ?? '',
-                                    style: TextStyle(
-                                      fontSize: 12,
-                                      color: Colors.grey[600],
+                                  const Spacer(),
+                                  Container(
+                                    padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
+                                    decoration: BoxDecoration(
+                                      gradient: const LinearGradient(
+                                        colors: [Color(0xFF667EEA), Color(0xFF764BA2)],
+                                      ),
+                                      borderRadius: BorderRadius.circular(12),
+                                    ),
+                                    child: Text(
+                                      '${(price is num ? price.toStringAsFixed(2) : price)} TND',
+                                      style: const TextStyle(
+                                        fontSize: 11,
+                                        fontWeight: FontWeight.w700,
+                                        color: Colors.white,
+                                      ),
                                     ),
                                   ),
                                 ],
@@ -1288,31 +1390,202 @@ class _ClientDashboardState extends State<ClientDashboard>
                             ],
                           ),
                         ),
-                        // Status
+                      ],
+                    ),
+                  ),
+                );
+              },
+            ),
+          );
+            }
+            
+            // For 3 or fewer items, use Column instead of ListView
+            return Column(
+              children: bookingsList.map((doc) {
+                final data = doc.data() as Map<String, dynamic>;
+                final bookingDate = (data['booking_date'] as Timestamp).toDate();
+                final isConfirmed = data['status'] == 'confirmed';
+                final duration = data['total_duration'] ?? data['duration'] ?? 0;
+                final price = data['total_price'] ?? data['price'] ?? 0.0;
+                final timeSlot = data['time_slot'] ?? '';
+
+                return Container(
+                  margin: const EdgeInsets.only(bottom: 12),
+                  decoration: BoxDecoration(
+                    color: Colors.white,
+                    borderRadius: BorderRadius.circular(20),
+                    border: Border.all(
+                      color: const Color(0xFFF093FB).withOpacity(0.3),
+                      width: 1.5,
+                    ),
+                    boxShadow: [
+                      BoxShadow(
+                        color: Colors.black.withOpacity(0.05),
+                        blurRadius: 15,
+                        spreadRadius: 0,
+                        offset: const Offset(0, 4),
+                      ),
+                    ],
+                  ),
+                  child: Padding(
+                    padding: const EdgeInsets.all(16),
+                    child: Row(
+                      children: [
+                        // Date Badge
                         Container(
-                          padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
+                          width: 55,
+                          padding: const EdgeInsets.symmetric(vertical: 10),
                           decoration: BoxDecoration(
-                            color: isConfirmed
-                                ? const Color(0xFF10B981).withValues(alpha: 0.1)
-                                : const Color(0xFFF59E0B).withValues(alpha: 0.1),
-                            borderRadius: BorderRadius.circular(20),
-                          ),
-                          child: Text(
-                            isConfirmed ? 'Confirmed' : 'Pending',
-                            style: TextStyle(
-                              fontSize: 11,
-                              fontWeight: FontWeight.w700,
-                              color: isConfirmed
-                                  ? const Color(0xFF10B981)
-                                  : const Color(0xFFF59E0B),
+                            gradient: LinearGradient(
+                              begin: Alignment.topLeft,
+                              end: Alignment.bottomRight,
+                              colors: isConfirmed
+                                  ? [const Color(0xFF10B981), const Color(0xFF059669)]
+                                  : [const Color(0xFFF59E0B), const Color(0xFFD97706)],
                             ),
+                            borderRadius: BorderRadius.circular(14),
+                          ),
+                          child: Column(
+                            children: [
+                              Text(
+                                bookingDate.day.toString(),
+                                style: const TextStyle(
+                                  fontSize: 20,
+                                  fontWeight: FontWeight.w800,
+                                  color: Colors.white,
+                                ),
+                              ),
+                              Text(
+                                _getMonthAbbr(bookingDate.month),
+                                style: TextStyle(
+                                  fontSize: 11,
+                                  fontWeight: FontWeight.w600,
+                                  color: Colors.white.withOpacity(0.9),
+                                ),
+                              ),
+                            ],
+                          ),
+                        ),
+                        const SizedBox(width: 14),
+                        // Details
+                        Expanded(
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              Row(
+                                children: [
+                                  Expanded(
+                                    child: Text(
+                                      data['service_name'] ?? 'Service',
+                                      style: const TextStyle(
+                                        fontSize: 15,
+                                        fontWeight: FontWeight.w700,
+                                        color: Color(0xFF1E293B),
+                                      ),
+                                      overflow: TextOverflow.ellipsis,
+                                    ),
+                                  ),
+                                  Container(
+                                    padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
+                                    decoration: BoxDecoration(
+                                      color: isConfirmed
+                                          ? const Color(0xFF10B981).withOpacity(0.1)
+                                          : const Color(0xFFF59E0B).withOpacity(0.1),
+                                      borderRadius: BorderRadius.circular(12),
+                                    ),
+                                    child: Text(
+                                      isConfirmed ? 'Confirmed' : 'Pending',
+                                      style: TextStyle(
+                                        fontSize: 10,
+                                        fontWeight: FontWeight.w700,
+                                        color: isConfirmed
+                                            ? const Color(0xFF10B981)
+                                            : const Color(0xFFF59E0B),
+                                      ),
+                                    ),
+                                  ),
+                                ],
+                              ),
+                              const SizedBox(height: 6),
+                              Row(
+                                children: [
+                                  Icon(
+                                    Icons.person_rounded,
+                                    size: 13,
+                                    color: Colors.grey[400],
+                                  ),
+                                  const SizedBox(width: 4),
+                                  Flexible(
+                                    child: Text(
+                                      data['provider_name'] ?? 'Provider',
+                                      style: TextStyle(
+                                        fontSize: 12,
+                                        color: Colors.grey[600],
+                                      ),
+                                      overflow: TextOverflow.ellipsis,
+                                    ),
+                                  ),
+                                ],
+                              ),
+                              const SizedBox(height: 4),
+                              Row(
+                                children: [
+                                  Icon(
+                                    Icons.access_time_rounded,
+                                    size: 13,
+                                    color: Colors.grey[400],
+                                  ),
+                                  const SizedBox(width: 4),
+                                  Text(
+                                    timeSlot.isNotEmpty ? timeSlot : 'No time set',
+                                    style: TextStyle(
+                                      fontSize: 12,
+                                      fontWeight: FontWeight.w600,
+                                      color: Colors.grey[700],
+                                    ),
+                                  ),
+                                  Text(
+                                    '  •  ',
+                                    style: TextStyle(
+                                      fontSize: 12,
+                                      color: Colors.grey[400],
+                                    ),
+                                  ),
+                                  Text(
+                                    '$duration min',
+                                    style: TextStyle(
+                                      fontSize: 12,
+                                      color: Colors.grey[600],
+                                    ),
+                                  ),
+                                  const Spacer(),
+                                  Container(
+                                    padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
+                                    decoration: BoxDecoration(
+                                      gradient: const LinearGradient(
+                                        colors: [Color(0xFF667EEA), Color(0xFF764BA2)],
+                                      ),
+                                      borderRadius: BorderRadius.circular(12),
+                                    ),
+                                    child: Text(
+                                      '${(price is num ? price.toStringAsFixed(2) : price)} TND',
+                                      style: const TextStyle(
+                                        fontSize: 11,
+                                        fontWeight: FontWeight.w700,
+                                        color: Colors.white,
+                                      ),
+                                    ),
+                                  ),
+                                ],
+                              ),
+                            ],
                           ),
                         ),
                       ],
                     ),
                   ),
                 );
-              },
+              }).toList(),
             );
           },
         ),
@@ -1400,11 +1673,12 @@ class _ClientDashboardState extends State<ClientDashboard>
         GridView.builder(
           shrinkWrap: true,
           physics: const NeverScrollableScrollPhysics(),
+          padding: EdgeInsets.zero,
           gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
             crossAxisCount: 3,
             crossAxisSpacing: 12,
             mainAxisSpacing: 12,
-            childAspectRatio: 0.85,
+            childAspectRatio: 0.9,
           ),
           itemCount: categories.length,
           itemBuilder: (context, index) {
@@ -2166,4 +2440,243 @@ class CurvedLinePainter extends CustomPainter {
 
   @override
   bool shouldRepaint(covariant CustomPainter oldDelegate) => false;
+}
+
+// Modern Animated Toast Widget
+class _AnimatedToast extends StatefulWidget {
+  final IconData icon;
+  final String message;
+  final List<Color> gradientColors;
+  final bool showSparkle;
+  final VoidCallback onDismiss;
+
+  const _AnimatedToast({
+    required this.icon,
+    required this.message,
+    required this.gradientColors,
+    required this.showSparkle,
+    required this.onDismiss,
+  });
+
+  @override
+  State<_AnimatedToast> createState() => _AnimatedToastState();
+}
+
+class _AnimatedToastState extends State<_AnimatedToast>
+    with TickerProviderStateMixin {
+  late AnimationController _slideController;
+  late AnimationController _scaleController;
+  late Animation<Offset> _slideAnimation;
+  late Animation<double> _scaleAnimation;
+  late Animation<double> _fadeAnimation;
+
+  @override
+  void initState() {
+    super.initState();
+    
+    _slideController = AnimationController(
+      duration: const Duration(milliseconds: 400),
+      vsync: this,
+    );
+    
+    _scaleController = AnimationController(
+      duration: const Duration(milliseconds: 300),
+      vsync: this,
+    );
+
+    _slideAnimation = Tween<Offset>(
+      begin: const Offset(0, -1.5),
+      end: Offset.zero,
+    ).animate(CurvedAnimation(
+      parent: _slideController,
+      curve: Curves.elasticOut,
+    ));
+
+    _scaleAnimation = Tween<double>(begin: 0.8, end: 1.0).animate(
+      CurvedAnimation(parent: _scaleController, curve: Curves.easeOutBack),
+    );
+
+    _fadeAnimation = Tween<double>(begin: 0.0, end: 1.0).animate(
+      CurvedAnimation(parent: _slideController, curve: Curves.easeOut),
+    );
+
+    _slideController.forward();
+    _scaleController.forward();
+
+    Future.delayed(const Duration(milliseconds: 2500), () {
+      if (mounted) {
+        _slideController.reverse().then((_) {
+          widget.onDismiss();
+        });
+      }
+    });
+  }
+
+  @override
+  void dispose() {
+    _slideController.dispose();
+    _scaleController.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return Positioned(
+      top: MediaQuery.of(context).padding.top + 20,
+      left: 20,
+      right: 20,
+      child: SlideTransition(
+        position: _slideAnimation,
+        child: FadeTransition(
+          opacity: _fadeAnimation,
+          child: ScaleTransition(
+            scale: _scaleAnimation,
+            child: Material(
+              color: Colors.transparent,
+              child: Container(
+                padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 16),
+                decoration: BoxDecoration(
+                  gradient: LinearGradient(
+                    begin: Alignment.topLeft,
+                    end: Alignment.bottomRight,
+                    colors: [
+                      const Color(0xFF0a0a1a),
+                      const Color(0xFF1a1a3e),
+                    ],
+                  ),
+                  borderRadius: BorderRadius.circular(20),
+                  border: Border.all(
+                    color: widget.gradientColors[0].withValues(alpha: 0.5),
+                    width: 1.5,
+                  ),
+                  boxShadow: [
+                    BoxShadow(
+                      color: widget.gradientColors[0].withValues(alpha: 0.3),
+                      blurRadius: 20,
+                      spreadRadius: 2,
+                      offset: const Offset(0, 8),
+                    ),
+                    BoxShadow(
+                      color: Colors.black.withValues(alpha: 0.3),
+                      blurRadius: 15,
+                      offset: const Offset(0, 5),
+                    ),
+                  ],
+                ),
+                child: Row(
+                  children: [
+                    // Animated Icon Container
+                    TweenAnimationBuilder<double>(
+                      tween: Tween(begin: 0.0, end: 1.0),
+                      duration: const Duration(milliseconds: 600),
+                      curve: Curves.elasticOut,
+                      builder: (context, value, child) {
+                        return Transform.scale(
+                          scale: value,
+                          child: Container(
+                            width: 48,
+                            height: 48,
+                            decoration: BoxDecoration(
+                              gradient: LinearGradient(
+                                begin: Alignment.topLeft,
+                                end: Alignment.bottomRight,
+                                colors: widget.gradientColors,
+                              ),
+                              borderRadius: BorderRadius.circular(14),
+                              boxShadow: [
+                                BoxShadow(
+                                  color: widget.gradientColors[0].withValues(alpha: 0.4),
+                                  blurRadius: 12,
+                                  offset: const Offset(0, 4),
+                                ),
+                              ],
+                            ),
+                            child: Icon(
+                              widget.icon,
+                              color: Colors.white,
+                              size: 24,
+                            ),
+                          ),
+                        );
+                      },
+                    ),
+                    const SizedBox(width: 16),
+                    // Message
+                    Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          Row(
+                            children: [
+                              ShaderMask(
+                                shaderCallback: (bounds) => LinearGradient(
+                                  colors: widget.gradientColors,
+                                ).createShader(bounds),
+                                child: Text(
+                                  widget.message,
+                                  style: const TextStyle(
+                                    fontSize: 16,
+                                    fontWeight: FontWeight.w700,
+                                    color: Colors.white,
+                                    letterSpacing: -0.3,
+                                  ),
+                                ),
+                              ),
+                              if (widget.showSparkle) ...[
+                                const SizedBox(width: 6),
+                                TweenAnimationBuilder<double>(
+                                  tween: Tween(begin: 0.0, end: 1.0),
+                                  duration: const Duration(milliseconds: 800),
+                                  curve: Curves.elasticOut,
+                                  builder: (context, value, child) {
+                                    return Transform.scale(
+                                      scale: value,
+                                      child: const Text(
+                                        '✨',
+                                        style: TextStyle(fontSize: 16),
+                                      ),
+                                    );
+                                  },
+                                ),
+                              ],
+                            ],
+                          ),
+                          const SizedBox(height: 2),
+                          Text(
+                            widget.showSparkle 
+                                ? 'Provider saved to your list' 
+                                : 'Provider removed from list',
+                            style: TextStyle(
+                              fontSize: 12,
+                              color: Colors.white.withValues(alpha: 0.6),
+                              fontWeight: FontWeight.w500,
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                    // Close indicator
+                    Container(
+                      width: 32,
+                      height: 32,
+                      decoration: BoxDecoration(
+                        color: Colors.white.withValues(alpha: 0.1),
+                        borderRadius: BorderRadius.circular(10),
+                      ),
+                      child: Icon(
+                        widget.showSparkle ? Icons.check_rounded : Icons.close_rounded,
+                        color: widget.gradientColors[0],
+                        size: 18,
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+  }
 }

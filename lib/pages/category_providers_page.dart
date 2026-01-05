@@ -43,7 +43,7 @@ class _CategoryProvidersPageState extends State<CategoryProvidersPage> {
           SliverAppBar(
             expandedHeight: 160,
             floating: false,
-            pinned: true,
+            pinned: false,
             backgroundColor: Colors.transparent,
             elevation: 0,
             leading: Padding(

@@ -62,6 +62,7 @@ class _SplashPageState extends State<SplashPage> with TickerProviderStateMixin {
 
   Future<void> _initializeFirebase() async {
     try {
+      // Initialize Firebase if not already done
       if (Firebase.apps.isEmpty) {
         await Firebase.initializeApp(
           options: DefaultFirebaseOptions.currentPlatform,
@@ -70,13 +71,16 @@ class _SplashPageState extends State<SplashPage> with TickerProviderStateMixin {
       // Start notification checker
       _startNotificationChecker();
     } catch (e) {
-      // Ignore duplicate app errors
-      final errorString = e.toString().toLowerCase();
-      if (!errorString.contains('duplicate-app') && !errorString.contains('already exists')) {
-        debugPrint('Firebase init error: $e');
-      }
+      // Firebase may already be initialized by native code, that's OK
+      debugPrint('Firebase init note: $e');
     }
-    _firebaseReady = true;
+    
+    // Mark as ready regardless of initialization result
+    if (mounted) {
+      setState(() {
+        _firebaseReady = true;
+      });
+    }
     _navigateWhenReady();
   }
 

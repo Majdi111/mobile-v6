@@ -739,6 +739,7 @@ class _BrowseServicesPageState extends State<BrowseServicesPage> {
       price: service.price,
       duration: service.duration,
       bookingDate: bookingDate,
+      timeSlot: '',
     );
 
     if (result['success']) {

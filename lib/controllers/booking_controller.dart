@@ -17,6 +17,7 @@ class BookingController {
     required double price,
     required int duration,
     required DateTime bookingDate,
+    required String timeSlot,
   }) async {
     try {
       final docRef = await _db.collection('bookings').add({
@@ -29,6 +30,7 @@ class BookingController {
         'price': price,
         'duration': duration,
         'booking_date': Timestamp.fromDate(bookingDate),
+        'time_slot': timeSlot,
         'status': 'pending',
         'created_at': FieldValue.serverTimestamp(),
       });

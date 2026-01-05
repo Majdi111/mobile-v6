@@ -1,5 +1,6 @@
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:cloud_firestore/cloud_firestore.dart';
+import 'package:flutter/foundation.dart';
 
 class AuthController {
   final FirebaseAuth _auth = FirebaseAuth.instance;
@@ -21,12 +22,16 @@ class AuthController {
     int? closingHour,
   }) async {
     try {
+      debugPrint('Starting sign up for: $email');
+      
       // Step 1: Create user in Firebase Auth
       UserCredential userCredential =
           await _auth.createUserWithEmailAndPassword(
         email: email,
         password: password,
       );
+
+      debugPrint('User created in Firebase Auth: ${userCredential.user?.uid}');
 
       String uid = userCredential.user!.uid;
 
@@ -54,7 +59,9 @@ class AuthController {
 
       // ⭐ Step 4: Save to the CORRECT collection based on userType
       String collection = userType == 'client' ? 'clients' : 'providers';
+      debugPrint('Saving user data to collection: $collection');
       await _db.collection(collection).doc(uid).set(userData);
+      debugPrint('User data saved successfully!');
 
       return {
         'success': true,
@@ -62,6 +69,7 @@ class AuthController {
         'uid': uid,
       };
     } on FirebaseAuthException catch (e) {
+      debugPrint('FirebaseAuthException: ${e.code} - ${e.message}');
       String errorMessage;
       switch (e.code) {
         case 'weak-password':
@@ -78,6 +86,7 @@ class AuthController {
       }
       return {'success': false, 'error': errorMessage};
     } catch (e) {
+      debugPrint('Unexpected error during sign up: $e');
       return {'success': false, 'error': 'Error: $e'};
     }
   }

@@ -45,6 +45,12 @@ class _AgendaPageState extends State<AgendaPage> {
 
     for (var doc in snapshot.docs) {
       final booking = BookingModel.fromFirestore(doc);
+      
+      // Skip cancelled bookings
+      if (booking.status.toLowerCase() == 'cancelled') {
+        continue;
+      }
+      
       final dateKey = DateTime(
         booking.bookingDate.year,
         booking.bookingDate.month,
@@ -126,23 +132,15 @@ class _AgendaPageState extends State<AgendaPage> {
 
                   // Appointments List
                   _buildAppointmentsList(),
-                  const SizedBox(height: 32),
-                  
-                  // Add Booking Button
-                  Align(
-                    alignment: Alignment.centerRight,
-                    child: Padding(
-                      padding: const EdgeInsets.only(right: 4),
-                      child: _buildModernFAB(),
-                    ),
-                  ),
-                  const SizedBox(height: 100),
+                  const SizedBox(height: 150),
                 ],
               ),
             ),
           ),
         ],
       ),
+      floatingActionButton: _buildModernFAB(),
+      floatingActionButtonLocation: FloatingActionButtonLocation.endFloat,
     );
   }
 
@@ -385,268 +383,87 @@ class _AgendaPageState extends State<AgendaPage> {
     return Container(
       decoration: BoxDecoration(
         color: Colors.white,
-        borderRadius: BorderRadius.circular(28),
+        borderRadius: BorderRadius.circular(16),
+        border: Border.all(
+          color: const Color(0xFF667EEA).withOpacity(0.2),
+          width: 1.5,
+        ),
         boxShadow: [
           BoxShadow(
-            color: const Color(0xFF667EEA).withValues(alpha: 0.15),
-            blurRadius: 30,
-            spreadRadius: 0,
-            offset: const Offset(0, 10),
+            color: const Color(0xFF667EEA).withOpacity(0.15),
+            spreadRadius: 1,
+            blurRadius: 20,
+            offset: const Offset(0, 8),
+          ),
+          BoxShadow(
+            color: Colors.black.withOpacity(0.05),
+            blurRadius: 10,
+            offset: const Offset(0, 4),
           ),
         ],
       ),
-      child: Column(
-        children: [
-          // Custom Header
-          Container(
-            padding: const EdgeInsets.fromLTRB(20, 20, 20, 16),
-            decoration: const BoxDecoration(
-              gradient: LinearGradient(
-                begin: Alignment.topLeft,
-                end: Alignment.bottomRight,
-                colors: [Color(0xFF667EEA), Color(0xFF764BA2)],
-              ),
-              borderRadius: BorderRadius.only(
-                topLeft: Radius.circular(28),
-                topRight: Radius.circular(28),
-              ),
+      child: ClipRRect(
+        borderRadius: BorderRadius.circular(16),
+        child: TableCalendar(
+          firstDay: DateTime.utc(2020, 1, 1),
+          lastDay: DateTime.utc(2030, 12, 31),
+          focusedDay: _focusedDay,
+          calendarFormat: _calendarFormat,
+          selectedDayPredicate: (day) {
+            return isSameDay(_selectedDay, day);
+          },
+          eventLoader: _getBookingsForDayMarker,
+          onDaySelected: (selectedDay, focusedDay) {
+            setState(() {
+              _selectedDay = selectedDay;
+              _focusedDay = focusedDay;
+              _selectedDayBookings = _getBookingsForDay(selectedDay);
+            });
+          },
+          onFormatChanged: (format) {
+            setState(() {
+              _calendarFormat = format;
+            });
+          },
+          onPageChanged: (focusedDay) {
+            setState(() {
+              _focusedDay = focusedDay;
+            });
+          },
+          calendarStyle: CalendarStyle(
+            todayDecoration: BoxDecoration(
+              color: const Color(0xFF667EEA).withOpacity(0.3),
+              shape: BoxShape.circle,
             ),
-            child: Row(
-              mainAxisAlignment: MainAxisAlignment.spaceBetween,
-              children: [
-                GestureDetector(
-                  onTap: () {
-                    setState(() {
-                      _focusedDay = DateTime(_focusedDay.year, _focusedDay.month - 1);
-                    });
-                  },
-                  child: Container(
-                    padding: const EdgeInsets.all(8),
-                    decoration: BoxDecoration(
-                      color: Colors.white.withValues(alpha: 0.2),
-                      borderRadius: BorderRadius.circular(10),
-                    ),
-                    child: const Icon(Icons.chevron_left_rounded, color: Colors.white, size: 24),
-                  ),
-                ),
-                Column(
-                  children: [
-                    Text(
-                      _getMonthName(_focusedDay.month),
-                      style: const TextStyle(
-                        fontSize: 22,
-                        fontWeight: FontWeight.w800,
-                        color: Colors.white,
-                        letterSpacing: 0.5,
-                      ),
-                    ),
-                    const SizedBox(height: 2),
-                    Text(
-                      '${_focusedDay.year}',
-                      style: TextStyle(
-                        fontSize: 14,
-                        fontWeight: FontWeight.w500,
-                        color: Colors.white.withValues(alpha: 0.8),
-                      ),
-                    ),
-                  ],
-                ),
-                GestureDetector(
-                  onTap: () {
-                    setState(() {
-                      _focusedDay = DateTime(_focusedDay.year, _focusedDay.month + 1);
-                    });
-                  },
-                  child: Container(
-                    padding: const EdgeInsets.all(8),
-                    decoration: BoxDecoration(
-                      color: Colors.white.withValues(alpha: 0.2),
-                      borderRadius: BorderRadius.circular(10),
-                    ),
-                    child: const Icon(Icons.chevron_right_rounded, color: Colors.white, size: 24),
-                  ),
-                ),
-              ],
+            selectedDecoration: const BoxDecoration(
+              color: Color(0xFF667EEA),
+              shape: BoxShape.circle,
             ),
+            markerDecoration: const BoxDecoration(
+              color: Color(0xFF764BA2),
+              shape: BoxShape.circle,
+            ),
+            weekendTextStyle: const TextStyle(color: Colors.red),
           ),
-          // Format Toggle
-          Padding(
-            padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
-            child: Row(
-              mainAxisAlignment: MainAxisAlignment.center,
-              children: [
-                _buildFormatButton('Month', CalendarFormat.month),
-                const SizedBox(width: 8),
-                _buildFormatButton('2 Weeks', CalendarFormat.twoWeeks),
-                const SizedBox(width: 8),
-                _buildFormatButton('Week', CalendarFormat.week),
-              ],
+          headerStyle: HeaderStyle(
+            formatButtonVisible: true,
+            titleCentered: true,
+            formatButtonShowsNext: false,
+            formatButtonDecoration: BoxDecoration(
+              border: Border.all(color: const Color(0xFF667EEA)),
+              borderRadius: BorderRadius.circular(12),
             ),
-          ),
-          // Calendar
-          Padding(
-            padding: const EdgeInsets.fromLTRB(12, 0, 12, 16),
-            child: TableCalendar(
-              firstDay: DateTime.utc(2020, 1, 1),
-              lastDay: DateTime.utc(2030, 12, 31),
-              focusedDay: _focusedDay,
-              calendarFormat: _calendarFormat,
-              selectedDayPredicate: (day) => isSameDay(_selectedDay, day),
-              onDaySelected: (selectedDay, focusedDay) {
-                setState(() {
-                  _selectedDay = selectedDay;
-                  _focusedDay = focusedDay;
-                  _selectedDayBookings = _getBookingsForDay(selectedDay);
-                });
-              },
-              onFormatChanged: (format) {
-                setState(() {
-                  _calendarFormat = format;
-                });
-              },
-              onPageChanged: (focusedDay) {
-                setState(() {
-                  _focusedDay = focusedDay;
-                });
-              },
-              eventLoader: (day) {
-                return _getBookingsForDayMarker(day);
-              },
-              headerVisible: false,
-              calendarStyle: CalendarStyle(
-                cellMargin: const EdgeInsets.all(4),
-                todayDecoration: BoxDecoration(
-                  color: const Color(0xFF667EEA).withValues(alpha: 0.15),
-                  borderRadius: BorderRadius.circular(12),
-                  border: Border.all(color: const Color(0xFF667EEA), width: 2),
-                ),
-                todayTextStyle: const TextStyle(
-                  color: Color(0xFF667EEA),
-                  fontWeight: FontWeight.w700,
-                  fontSize: 15,
-                ),
-                selectedDecoration: BoxDecoration(
-                  gradient: const LinearGradient(
-                    begin: Alignment.topLeft,
-                    end: Alignment.bottomRight,
-                    colors: [Color(0xFF667EEA), Color(0xFF764BA2)],
-                  ),
-                  borderRadius: BorderRadius.circular(12),
-                  boxShadow: [
-                    BoxShadow(
-                      color: const Color(0xFF667EEA).withValues(alpha: 0.4),
-                      blurRadius: 8,
-                      offset: const Offset(0, 3),
-                    ),
-                  ],
-                ),
-                selectedTextStyle: const TextStyle(
-                  color: Colors.white,
-                  fontWeight: FontWeight.w700,
-                  fontSize: 15,
-                ),
-                defaultDecoration: BoxDecoration(
-                  borderRadius: BorderRadius.circular(12),
-                ),
-                defaultTextStyle: const TextStyle(
-                  color: Color(0xFF1E293B),
-                  fontWeight: FontWeight.w500,
-                  fontSize: 14,
-                ),
-                weekendDecoration: BoxDecoration(
-                  borderRadius: BorderRadius.circular(12),
-                ),
-                weekendTextStyle: TextStyle(
-                  color: Colors.grey[500],
-                  fontWeight: FontWeight.w500,
-                  fontSize: 14,
-                ),
-                outsideDecoration: BoxDecoration(
-                  borderRadius: BorderRadius.circular(12),
-                ),
-                outsideTextStyle: TextStyle(
-                  color: Colors.grey[300],
-                  fontSize: 14,
-                ),
-                markerDecoration: BoxDecoration(
-                  gradient: const LinearGradient(
-                    colors: [Color(0xFFF093FB), Color(0xFFF5576C)],
-                  ),
-                  borderRadius: BorderRadius.circular(4),
-                ),
-                markersMaxCount: 3,
-                markerSize: 6,
-                markerMargin: const EdgeInsets.symmetric(horizontal: 1),
-                markersAlignment: Alignment.bottomCenter,
-              ),
-              daysOfWeekStyle: const DaysOfWeekStyle(
-                weekdayStyle: TextStyle(
-                  color: Color(0xFF667EEA),
-                  fontWeight: FontWeight.w700,
-                  fontSize: 12,
-                ),
-                weekendStyle: TextStyle(
-                  color: Color(0xFF764BA2),
-                  fontWeight: FontWeight.w700,
-                  fontSize: 12,
-                ),
-              ),
-              daysOfWeekHeight: 40,
-              rowHeight: 52,
+            formatButtonTextStyle: const TextStyle(
+              color: Color(0xFF667EEA),
             ),
-          ),
-        ],
-      ),
-    );
-  }
-
-  Widget _buildFormatButton(String label, CalendarFormat format) {
-    final isSelected = _calendarFormat == format;
-    return GestureDetector(
-      onTap: () {
-        setState(() {
-          _calendarFormat = format;
-        });
-      },
-      child: AnimatedContainer(
-        duration: const Duration(milliseconds: 200),
-        padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
-        decoration: BoxDecoration(
-          gradient: isSelected
-              ? const LinearGradient(
-                  colors: [Color(0xFF667EEA), Color(0xFF764BA2)],
-                )
-              : null,
-          color: isSelected ? null : Colors.grey[100],
-          borderRadius: BorderRadius.circular(10),
-          boxShadow: isSelected
-              ? [
-                  BoxShadow(
-                    color: const Color(0xFF667EEA).withValues(alpha: 0.3),
-                    blurRadius: 8,
-                    offset: const Offset(0, 2),
-                  ),
-                ]
-              : null,
-        ),
-        child: Text(
-          label,
-          style: TextStyle(
-            fontSize: 12,
-            fontWeight: FontWeight.w600,
-            color: isSelected ? Colors.white : Colors.grey[600],
+            titleTextStyle: const TextStyle(
+              fontWeight: FontWeight.bold,
+              fontSize: 17,
+            ),
           ),
         ),
       ),
     );
-  }
-
-  String _getMonthName(int month) {
-    const months = [
-      'January', 'February', 'March', 'April', 'May', 'June',
-      'July', 'August', 'September', 'October', 'November', 'December'
-    ];
-    return months[month - 1];
   }
 
   Widget _buildScheduleHeader() {
@@ -1064,25 +881,44 @@ class _AgendaPageState extends State<AgendaPage> {
   }
 
   Widget _buildModernFAB() {
-    return Container(
-      decoration: BoxDecoration(
-        gradient: const LinearGradient(
-          colors: [Color(0xFF667EEA), Color(0xFF764BA2)],
-        ),
-        shape: BoxShape.circle,
-        boxShadow: [
-          BoxShadow(
-            color: const Color(0xFF667EEA).withValues(alpha: 0.4),
-            blurRadius: 16,
-            spreadRadius: 2,
+    return Padding(
+      padding: const EdgeInsets.only(bottom: 100),
+      child: Container(
+        decoration: BoxDecoration(
+          gradient: const LinearGradient(
+            begin: Alignment.topLeft,
+            end: Alignment.bottomRight,
+            colors: [
+              Color(0xFF0a0a1a),
+              Color(0xFF12122a),
+              Color(0xFF1a1a3e),
+              Color(0xFF251a4a),
+            ],
+            stops: [0.0, 0.3, 0.6, 1.0],
           ),
-        ],
-      ),
-      child: FloatingActionButton(
-        backgroundColor: Colors.transparent,
-        elevation: 0,
-        onPressed: () => Navigator.pushNamed(context, '/create-booking'),
-        child: const Icon(Icons.add_rounded, size: 28, color: Colors.white),
+          borderRadius: BorderRadius.circular(16),
+          boxShadow: [
+            BoxShadow(
+              color: Colors.black.withOpacity(0.3),
+              blurRadius: 20,
+              spreadRadius: 0,
+              offset: const Offset(0, 8),
+            ),
+          ],
+        ),
+        child: FloatingActionButton(
+          onPressed: () => Navigator.pushNamed(context, '/create-booking'),
+          backgroundColor: Colors.transparent,
+          elevation: 0,
+          shape: RoundedRectangleBorder(
+            borderRadius: BorderRadius.circular(16),
+          ),
+          child: const Icon(
+            Icons.add,
+            color: Colors.white,
+            size: 28,
+          ),
+        ),
       ),
     );
   }

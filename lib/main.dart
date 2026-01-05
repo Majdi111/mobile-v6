@@ -13,7 +13,7 @@ import 'pages/my_bookings_page.dart';
 import 'pages/add_service_page.dart';
 import 'pages/create_booking_page.dart';
 
-void main() async {
+void main() {
   WidgetsFlutterBinding.ensureInitialized();
   runApp(const GlowApp());
 }

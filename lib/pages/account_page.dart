@@ -716,117 +716,135 @@ class _AccountPageState extends State<AccountPage> {
                   ),
                 )
               else
-                ListView.separated(
-                  shrinkWrap: true,
-                  physics: const NeverScrollableScrollPhysics(),
-                  itemCount: favorites.length,
-                  separatorBuilder: (context, index) => Divider(
-                    height: 1,
-                    indent: 70,
-                    endIndent: 20,
-                    color: Colors.grey.withOpacity(0.15),
+                Container(
+                  constraints: BoxConstraints(
+                    maxHeight: favorites.length > 3 ? 240 : double.infinity,
                   ),
-                  itemBuilder: (context, index) {
-                    return FutureBuilder<DocumentSnapshot>(
-                      future: _db
-                          .collection('providers')
-                          .doc(favorites[index])
-                          .get(),
-                      builder: (context, providerSnapshot) {
-                        if (!providerSnapshot.hasData) {
-                          return const ListTile(
-                            leading: CircleAvatar(
-                              backgroundColor: Color(0xFFF093FB),
-                              child: Icon(Icons.person, color: Colors.white),
-                            ),
-                            title: Text('Loading...'),
-                          );
-                        }
-
-                        final providerData = providerSnapshot.data?.data()
-                                as Map<String, dynamic>? ??
-                            {};
-                        final providerName =
-                            providerData['full_name'] ?? 'Provider';
-                        final category = providerData['category'] ?? '';
-                        final rating =
-                            (providerData['rating'] ?? 0.0).toDouble();
-
-                        return ListTile(
-                          leading: Container(
-                            width: 44,
-                            height: 44,
-                            decoration: BoxDecoration(
-                              gradient: const LinearGradient(
-                                colors: [Color(0xFF667EEA), Color(0xFF764BA2)],
+                  child: ListView.separated(
+                    shrinkWrap: true,
+                    physics: favorites.length > 3
+                        ? const AlwaysScrollableScrollPhysics()
+                        : const NeverScrollableScrollPhysics(),
+                    padding: EdgeInsets.symmetric(
+                      vertical: favorites.length > 3 ? 12 : 8,
+                    ),
+                    itemCount: favorites.length,
+                    separatorBuilder: (context, index) => const SizedBox(height: 8),
+                    itemBuilder: (context, index) {
+                      return FutureBuilder<DocumentSnapshot>(
+                        future: _db
+                            .collection('providers')
+                            .doc(favorites[index])
+                            .get(),
+                        builder: (context, providerSnapshot) {
+                          if (!providerSnapshot.hasData) {
+                            return Padding(
+                              padding: const EdgeInsets.symmetric(horizontal: 12),
+                              child: Container(
+                                padding: const EdgeInsets.all(12),
+                                decoration: BoxDecoration(
+                                  border: Border.all(
+                                    color: const Color(0xFFF093FB).withOpacity(0.2),
+                                    width: 1.5,
+                                  ),
+                                  borderRadius: BorderRadius.circular(12),
+                                ),
+                                child: const ListTile(
+                                  leading: CircleAvatar(
+                                    backgroundColor: Color(0xFFF093FB),
+                                    child: Icon(Icons.person, color: Colors.white),
+                                  ),
+                                  title: Text('Loading...'),
+                                ),
                               ),
-                              borderRadius: BorderRadius.circular(12),
-                            ),
-                            child: Center(
-                              child: Text(
-                                providerName.isNotEmpty
-                                    ? providerName[0].toUpperCase()
-                                    : 'P',
-                                style: const TextStyle(
-                                  fontSize: 18,
-                                  fontWeight: FontWeight.bold,
-                                  color: Colors.white,
+                            );
+                          }
+
+                          final providerData = providerSnapshot.data?.data()
+                                  as Map<String, dynamic>? ??
+                              {};
+                          final providerName =
+                              providerData['full_name'] ?? 'Provider';
+                          final category = providerData['category'] ?? '';
+                          final rating =
+                              (providerData['rating'] ?? 0.0).toDouble();
+
+                          return Padding(
+                            padding: const EdgeInsets.symmetric(horizontal: 12),
+                            child: Container(
+                              decoration: BoxDecoration(
+                                border: Border.all(
+                                  color: const Color(0xFFF093FB).withOpacity(0.3),
+                                  width: 1.5,
+                                ),
+                                borderRadius: BorderRadius.circular(12),
+                                color: Colors.white,
+                              ),
+                              child: ListTile(
+                                leading: Container(
+                                  width: 44,
+                                  height: 44,
+                                  decoration: BoxDecoration(
+                                    gradient: const LinearGradient(
+                                      colors: [Color(0xFF667EEA), Color(0xFF764BA2)],
+                                    ),
+                                    borderRadius: BorderRadius.circular(12),
+                                  ),
+                                  child: Center(
+                                    child: Text(
+                                      providerName.isNotEmpty
+                                          ? providerName[0].toUpperCase()
+                                          : 'P',
+                                      style: const TextStyle(
+                                        fontSize: 18,
+                                        fontWeight: FontWeight.bold,
+                                        color: Colors.white,
+                                      ),
+                                    ),
+                                  ),
+                                ),
+                                title: Text(
+                                  providerName,
+                                  style: const TextStyle(fontWeight: FontWeight.w600, color: Color(0xFF2D3142)),
+                                ),
+                                subtitle: Row(
+                                  children: [
+                                    if (category.isNotEmpty) ...[
+                                      Text(category, style: TextStyle(color: Colors.grey[600])),
+                                      const SizedBox(width: 8),
+                                    ],
+                                    const Icon(Icons.star,
+                                        size: 14, color: Color(0xFFFFA726)),
+                                    const SizedBox(width: 2),
+                                    Text(rating.toStringAsFixed(1), style: TextStyle(color: Colors.grey[600])),
+                                  ],
+                                ),
+                                trailing: Container(
+                                  padding: const EdgeInsets.all(8),
+                                  decoration: BoxDecoration(
+                                    color: const Color(0xFFF093FB).withOpacity(0.1),
+                                    borderRadius: BorderRadius.circular(10),
+                                  ),
+                                  child: InkWell(
+                                    onTap: () async {
+                                      List<dynamic> updatedFavorites =
+                                          List.from(favorites);
+                                      updatedFavorites.remove(favorites[index]);
+                                      await _db.collection('clients').doc(uid).update({
+                                        'favorite_providers': updatedFavorites,
+                                      });
+                                    },
+                                    child: const Icon(Icons.favorite, color: Color(0xFFF093FB), size: 20),
+                                  ),
                                 ),
                               ),
                             ),
-                          ),
-                          title: Text(
-                            providerName,
-                            style: const TextStyle(fontWeight: FontWeight.w600, color: Color(0xFF2D3142)),
-                          ),
-                          subtitle: Row(
-                            children: [
-                              if (category.isNotEmpty) ...[
-                                Text(category, style: TextStyle(color: Colors.grey[600])),
-                                const SizedBox(width: 8),
-                              ],
-                              const Icon(Icons.star,
-                                  size: 14, color: Color(0xFFFFA726)),
-                              const SizedBox(width: 2),
-                              Text(rating.toStringAsFixed(1), style: TextStyle(color: Colors.grey[600])),
-                            ],
-                          ),
-                          trailing: Container(
-                            padding: const EdgeInsets.all(8),
-                            decoration: BoxDecoration(
-                              color: const Color(0xFFF093FB).withOpacity(0.1),
-                              borderRadius: BorderRadius.circular(10),
-                            ),
-                            child: InkWell(
-                              onTap: () async {
-                                List<dynamic> updatedFavorites =
-                                    List.from(favorites);
-                                updatedFavorites.remove(favorites[index]);
-                                await _db.collection('clients').doc(uid).update({
-                                  'favorite_providers': updatedFavorites,
-                                });
-                                if (context.mounted) {
-                                  ScaffoldMessenger.of(context).showSnackBar(
-                                    SnackBar(
-                                      content: const Text('Removed from favorites'),
-                                      backgroundColor: const Color(0xFF667EEA),
-                                      behavior: SnackBarBehavior.floating,
-                                      shape: RoundedRectangleBorder(
-                                        borderRadius: BorderRadius.circular(12),
-                                      ),
-                                    ),
-                                  );
-                                }
-                              },
-                              child: const Icon(Icons.favorite, color: Color(0xFFF093FB), size: 20),
-                            ),
-                          ),
-                        );
-                      },
-                    );
-                  },
+                          );
+                        },
+                      );
+                    },
+                  ),
                 ),
-              if (favorites.isNotEmpty) const SizedBox(height: 8),
             ],
           ),
         );

@@ -396,34 +396,64 @@ class _ProviderDashboardState extends State<ProviderDashboard> {
 
   // Statistics Section with 4 Cards
   Widget _buildStatisticsSection(String uid) {
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        Row(
-          children: [
-            Container(
-              width: 36,
-              height: 36,
-              decoration: BoxDecoration(
-                gradient: const LinearGradient(
-                  colors: [Color(0xFF0D9488), Color(0xFF14B8A6)],
-                ),
-                borderRadius: BorderRadius.circular(10),
-              ),
-              child: const Icon(Icons.analytics_rounded, size: 18, color: Colors.white),
-            ),
-            const SizedBox(width: 12),
-            const Text(
-              'Statistics',
-              style: TextStyle(
-                fontSize: 18,
-                fontWeight: FontWeight.w800,
-                color: Color(0xFF1E293B),
-              ),
-            ),
-          ],
+    return Container(
+      padding: const EdgeInsets.all(20),
+      decoration: BoxDecoration(
+        color: Colors.white,
+        borderRadius: BorderRadius.circular(24),
+        border: Border.all(
+          color: const Color(0xFF0D9488).withValues(alpha: 0.3),
+          width: 2,
         ),
-        const SizedBox(height: 16),
+        boxShadow: [
+          BoxShadow(
+            color: Colors.black.withValues(alpha: 0.12),
+            blurRadius: 30,
+            spreadRadius: 3,
+            offset: const Offset(0, 12),
+          ),
+          BoxShadow(
+            color: const Color(0xFF0D9488).withValues(alpha: 0.25),
+            blurRadius: 20,
+            spreadRadius: 1,
+            offset: const Offset(0, 8),
+          ),
+          BoxShadow(
+            color: Colors.black.withValues(alpha: 0.08),
+            blurRadius: 10,
+            spreadRadius: 0,
+            offset: const Offset(0, 4),
+          ),
+        ],
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            children: [
+              Container(
+                width: 36,
+                height: 36,
+                decoration: BoxDecoration(
+                  gradient: const LinearGradient(
+                    colors: [Color(0xFF3B82F6), Color(0xFF2563EB)],
+                  ),
+                  borderRadius: BorderRadius.circular(10),
+                ),
+                child: const Icon(Icons.analytics_rounded, size: 18, color: Colors.white),
+              ),
+              const SizedBox(width: 12),
+              const Text(
+                'Statistics',
+                style: TextStyle(
+                  fontSize: 18,
+                  fontWeight: FontWeight.w800,
+                  color: Color(0xFF1E293B),
+                ),
+              ),
+            ],
+          ),
+          const SizedBox(height: 16),
         StreamBuilder<DocumentSnapshot>(
           stream: _db.collection('providers').doc(uid).snapshots(),
           builder: (context, providerSnapshot) {
@@ -529,6 +559,7 @@ class _ProviderDashboardState extends State<ProviderDashboard> {
           },
         ),
       ],
+      ),
     );
   }
 
@@ -540,35 +571,26 @@ class _ProviderDashboardState extends State<ProviderDashboard> {
     required List<Color> gradientColors,
   }) {
     return Container(
-      padding: const EdgeInsets.all(18),
+      padding: const EdgeInsets.all(16),
       decoration: BoxDecoration(
-        gradient: LinearGradient(
-          begin: Alignment.topLeft,
-          end: Alignment.bottomRight,
-          colors: gradientColors,
+        color: const Color(0xFFF8FAFC),
+        borderRadius: BorderRadius.circular(18),
+        border: Border.all(
+          color: gradientColors[0].withValues(alpha: 0.2),
+          width: 1.5,
         ),
-        borderRadius: BorderRadius.circular(22),
         boxShadow: [
-          // Soft ambient shadow
           BoxShadow(
-            color: Colors.black.withValues(alpha: 0.12),
-            blurRadius: 24,
-            spreadRadius: 2,
-            offset: const Offset(0, 10),
+            color: gradientColors[0].withValues(alpha: 0.1),
+            blurRadius: 12,
+            spreadRadius: 0,
+            offset: const Offset(0, 4),
           ),
-          // Colored accent shadow (more prominent)
           BoxShadow(
-            color: gradientColors[0].withValues(alpha: 0.4),
-            blurRadius: 16,
-            spreadRadius: 1,
-            offset: const Offset(0, 6),
-          ),
-          // Inner depth shadow
-          BoxShadow(
-            color: Colors.black.withValues(alpha: 0.06),
+            color: Colors.black.withValues(alpha: 0.05),
             blurRadius: 8,
             spreadRadius: 0,
-            offset: const Offset(0, 3),
+            offset: const Offset(0, 2),
           ),
         ],
       ),
@@ -576,33 +598,44 @@ class _ProviderDashboardState extends State<ProviderDashboard> {
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           Container(
-            width: 48,
-            height: 48,
+            width: 44,
+            height: 44,
             decoration: BoxDecoration(
-              color: Colors.white.withValues(alpha: 0.25),
-              borderRadius: BorderRadius.circular(14),
+              gradient: LinearGradient(
+                begin: Alignment.topLeft,
+                end: Alignment.bottomRight,
+                colors: gradientColors,
+              ),
+              borderRadius: BorderRadius.circular(12),
+              boxShadow: [
+                BoxShadow(
+                  color: gradientColors[0].withValues(alpha: 0.3),
+                  blurRadius: 8,
+                  offset: const Offset(0, 3),
+                ),
+              ],
             ),
             child: Icon(
               icon,
               color: Colors.white,
-              size: 24,
+              size: 22,
             ),
           ),
-          const SizedBox(height: 16),
+          const SizedBox(height: 14),
           Text(
             value,
-            style: const TextStyle(
-              fontSize: 22,
+            style: TextStyle(
+              fontSize: 20,
               fontWeight: FontWeight.w800,
-              color: Colors.white,
+              color: gradientColors[0],
             ),
           ),
           const SizedBox(height: 4),
           Text(
             label,
             style: TextStyle(
-              fontSize: 12,
-              color: Colors.white.withValues(alpha: 0.85),
+              fontSize: 11,
+              color: const Color(0xFF64748B),
               fontWeight: FontWeight.w600,
             ),
           ),
@@ -656,7 +689,7 @@ class _ProviderDashboardState extends State<ProviderDashboard> {
                 height: 36,
                 decoration: BoxDecoration(
                   gradient: const LinearGradient(
-                    colors: [Color(0xFF0D9488), Color(0xFF14B8A6)],
+                    colors: [Color(0xFF8B5CF6), Color(0xFF7C3AED)],
                   ),
                   borderRadius: BorderRadius.circular(10),
                 ),
@@ -1223,7 +1256,7 @@ class _ProviderDashboardState extends State<ProviderDashboard> {
                 height: 36,
                 decoration: BoxDecoration(
                   gradient: const LinearGradient(
-                    colors: [Color(0xFF0D9488), Color(0xFF0F766E)],
+                    colors: [Color(0xFFF97316), Color(0xFFEA580C)],
                   ),
                   borderRadius: BorderRadius.circular(10),
                 ),

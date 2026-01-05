@@ -10,6 +10,7 @@ import 'pages/client_main_page.dart';
 import 'pages/provider_main_page.dart';
 import 'pages/browse_services_page.dart';
 import 'pages/my_bookings_page.dart';
+import 'pages/booking_history_page.dart';
 import 'pages/add_service_page.dart';
 import 'pages/create_booking_page.dart';
 
@@ -44,6 +45,7 @@ class GlowApp extends StatelessWidget {
         '/provider-dashboard': (context) => ProviderMainPage(),
         '/browse-services': (context) => BrowseServicesPage(),
         '/my-bookings': (context) => MyBookingsPage(),
+        '/booking-history': (context) => BookingHistoryPage(),
         '/add-service': (context) => AddServicePage(),
         '/create-booking': (context) => CreateBookingPage(),
       },

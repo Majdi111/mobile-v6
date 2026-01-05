@@ -207,7 +207,7 @@ class _ProviderDashboardState extends State<ProviderDashboard> {
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 const Text(
-                  'GLOW PRO',
+                  'GLOW',
                   style: TextStyle(
                     fontSize: 18,
                     fontWeight: FontWeight.w800,

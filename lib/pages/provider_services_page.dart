@@ -94,16 +94,13 @@ class _ProviderServicesPageState extends State<ProviderServicesPage> {
                         ),
                       ),
                     ),
-                    // Content
                     Padding(
                       padding: const EdgeInsets.fromLTRB(20, 16, 20, 24),
                       child: Column(
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
-                          // Header Row
                           _buildHeaderRow(),
                           const SizedBox(height: 24),
-                          // Title Card
                           _buildTitleCard(),
                         ],
                       ),
@@ -211,9 +208,15 @@ class _ProviderServicesPageState extends State<ProviderServicesPage> {
                   return Column(
                     children: [
                       const SizedBox(height: 24),
-                      ListView.builder(
+                      GridView.builder(
                         shrinkWrap: true,
                         physics: const NeverScrollableScrollPhysics(),
+                        gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
+                          crossAxisCount: 2,
+                          childAspectRatio: 0.95,
+                          crossAxisSpacing: 14,
+                          mainAxisSpacing: 16,
+                        ),
                         itemCount: snapshot.data!.docs.length,
                         itemBuilder: (context, index) {
                           final doc = snapshot.data!.docs[index];
@@ -257,17 +260,10 @@ class _ProviderServicesPageState extends State<ProviderServicesPage> {
     return Row(
       children: [
         Container(
-          width: 48,
-          height: 48,
+          width: 44,
+          height: 44,
           decoration: BoxDecoration(
-            gradient: LinearGradient(
-              begin: Alignment.topLeft,
-              end: Alignment.bottomRight,
-              colors: [
-                Colors.white.withValues(alpha: 0.25),
-                Colors.white.withValues(alpha: 0.15),
-              ],
-            ),
+            color: Colors.white.withValues(alpha: 0.2),
             borderRadius: BorderRadius.circular(14),
             border: Border.all(
               color: Colors.white.withValues(alpha: 0.3),
@@ -277,28 +273,20 @@ class _ProviderServicesPageState extends State<ProviderServicesPage> {
           child: const Icon(
             Icons.spa_rounded,
             color: Colors.white,
-            size: 26,
+            size: 24,
           ),
         ),
-        const SizedBox(width: 14),
+        const SizedBox(width: 12),
         Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             const Text(
-              'Glow',
+              'GLOW',
               style: TextStyle(
-                fontSize: 22,
+                fontSize: 18,
                 fontWeight: FontWeight.w800,
                 color: Colors.white,
-                letterSpacing: -0.5,
-              ),
-            ),
-            Text(
-              'Services',
-              style: TextStyle(
-                fontSize: 12,
-                color: Colors.white.withValues(alpha: 0.8),
-                fontWeight: FontWeight.w500,
+                letterSpacing: 1,
               ),
             ),
           ],
@@ -324,19 +312,19 @@ class _ProviderServicesPageState extends State<ProviderServicesPage> {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                const Text(
+                Text(
                   'Manage & Organize',
                   style: TextStyle(
                     fontSize: 13,
-                    color: Colors.white70,
+                    color: Colors.white.withValues(alpha: 0.85),
                     fontWeight: FontWeight.w500,
                   ),
                 ),
-                const SizedBox(height: 2),
+                const SizedBox(height: 4),
                 const Text(
                   'My Services',
                   style: TextStyle(
-                    fontSize: 24,
+                    fontSize: 20,
                     fontWeight: FontWeight.w800,
                     color: Colors.white,
                     letterSpacing: -0.5,
@@ -367,27 +355,78 @@ class _ProviderServicesPageState extends State<ProviderServicesPage> {
     );
   }
 
+
+  String _getGreeting() {
+    final hour = DateTime.now().hour;
+    if (hour < 12) {
+      return 'Morning';
+    } else if (hour < 17) {
+      return 'Afternoon';
+    } else {
+      return 'Evening';
+    }
+  }
+
+
   Widget _buildServiceCard(String serviceId, Map<String, dynamic> data) {
+    // Get gradient colors based on category
+    late List<Color> gradientColors;
+    switch ((data['category'] ?? '').toString().toLowerCase()) {
+      case 'hair':
+        gradientColors = [const Color(0xFF667EEA), const Color(0xFF764BA2)];
+        break;
+      case 'skin care':
+        gradientColors = [const Color(0xFFFFA751), const Color(0xFFFFE259)];
+        break;
+      case 'makeup':
+        gradientColors = [const Color(0xFFF093FB), const Color(0xFFF5576C)];
+        break;
+      case 'nails':
+        gradientColors = [const Color(0xFF22C55E), const Color(0xFF16A34A)];
+        break;
+      case 'massage':
+        gradientColors = [const Color(0xFF11998E), const Color(0xFF38EF7D)];
+        break;
+      case 'waxing':
+        gradientColors = [const Color(0xFF4FACFE), const Color(0xFF00F2FE)];
+        break;
+      default:
+        gradientColors = [const Color(0xFF667EEA), const Color(0xFF764BA2)];
+    }
+
     return Card(
       elevation: 0,
-      margin: const EdgeInsets.only(bottom: 12),
+      margin: EdgeInsets.zero,
       shape: RoundedRectangleBorder(
         borderRadius: BorderRadius.circular(24),
       ),
       child: Container(
+        constraints: const BoxConstraints(
+          minHeight: 280,
+        ),
         decoration: BoxDecoration(
           color: Colors.white,
           borderRadius: BorderRadius.circular(24),
+          border: Border.all(
+            color: gradientColors.first.withValues(alpha: 0.3),
+            width: 2,
+          ),
           boxShadow: [
             BoxShadow(
-              color: Colors.black.withValues(alpha: 0.08),
-              blurRadius: 24,
-              spreadRadius: 1,
+              color: gradientColors.first.withValues(alpha: 0.35),
+              blurRadius: 30,
+              spreadRadius: 2,
+              offset: const Offset(0, 12),
+            ),
+            BoxShadow(
+              color: gradientColors.last.withValues(alpha: 0.2),
+              blurRadius: 20,
+              spreadRadius: 0,
               offset: const Offset(0, 8),
             ),
             BoxShadow(
-              color: Colors.black.withValues(alpha: 0.04),
-              blurRadius: 12,
+              color: Colors.black.withValues(alpha: 0.1),
+              blurRadius: 15,
               offset: const Offset(0, 4),
             ),
           ],
@@ -395,22 +434,24 @@ class _ProviderServicesPageState extends State<ProviderServicesPage> {
         padding: const EdgeInsets.all(16),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
+          mainAxisSize: MainAxisSize.min,
           children: [
             Row(
               children: [
                 Container(
-                  padding: const EdgeInsets.all(12),
+                  padding: const EdgeInsets.all(8),
                   decoration: BoxDecoration(
-                    gradient: const LinearGradient(
+                    gradient: LinearGradient(
                       begin: Alignment.topLeft,
                       end: Alignment.bottomRight,
-                      colors: [Color(0xFF059669), Color(0xFF047857)],
+                      colors: gradientColors,
                     ),
-                    borderRadius: BorderRadius.circular(16),
+                    borderRadius: BorderRadius.circular(12),
                     boxShadow: [
                       BoxShadow(
-                        color: const Color(0xFF047857).withValues(alpha: 0.3),
-                        blurRadius: 8,
+                        color: gradientColors.first.withValues(alpha: 0.4),
+                        blurRadius: 12,
+                        spreadRadius: 1,
                         offset: const Offset(0, 4),
                       ),
                     ],
@@ -418,10 +459,10 @@ class _ProviderServicesPageState extends State<ProviderServicesPage> {
                   child: Icon(
                     _getCategoryIcon(data['category'] ?? ''),
                     color: Colors.white,
-                    size: 24,
+                    size: 18,
                   ),
                 ),
-                const SizedBox(width: 14),
+                const SizedBox(width: 10),
                 Expanded(
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
@@ -429,16 +470,20 @@ class _ProviderServicesPageState extends State<ProviderServicesPage> {
                       Text(
                         data['service_name'] ?? 'Service',
                         style: const TextStyle(
-                          fontSize: 16,
+                          fontSize: 14,
                           fontWeight: FontWeight.w800,
+                          color: Color(0xFF1E293B),
                         ),
+                        maxLines: 2,
+                        overflow: TextOverflow.ellipsis,
                       ),
                       const SizedBox(height: 4),
                       Text(
                         data['category'] ?? '',
                         style: TextStyle(
                           fontSize: 12,
-                          color: Colors.grey[600],
+                          color: gradientColors.first,
+                          fontWeight: FontWeight.w700,
                         ),
                       ),
                     ],
@@ -456,9 +501,10 @@ class _ProviderServicesPageState extends State<ProviderServicesPage> {
                         borderRadius: BorderRadius.circular(10),
                         boxShadow: [
                           BoxShadow(
-                            color: const Color(0xFF3B82F6).withValues(alpha: 0.3),
-                            blurRadius: 6,
-                            offset: const Offset(0, 2),
+                            color: const Color(0xFF3B82F6).withValues(alpha: 0.4),
+                            blurRadius: 10,
+                            spreadRadius: 1,
+                            offset: const Offset(0, 3),
                           ),
                         ],
                       ),
@@ -479,7 +525,7 @@ class _ProviderServicesPageState extends State<ProviderServicesPage> {
                       ),
                     ),
                     const SizedBox(width: 6),
-                    // Delete Button
+                    // Delete Button - Changed back to red
                     Container(
                       decoration: BoxDecoration(
                         gradient: const LinearGradient(
@@ -488,9 +534,10 @@ class _ProviderServicesPageState extends State<ProviderServicesPage> {
                         borderRadius: BorderRadius.circular(10),
                         boxShadow: [
                           BoxShadow(
-                            color: const Color(0xFFEF4444).withValues(alpha: 0.3),
-                            blurRadius: 6,
-                            offset: const Offset(0, 2),
+                            color: const Color(0xFFEF4444).withValues(alpha: 0.4),
+                            blurRadius: 10,
+                            spreadRadius: 1,
+                            offset: const Offset(0, 3),
                           ),
                         ],
                       ),
@@ -522,7 +569,7 @@ class _ProviderServicesPageState extends State<ProviderServicesPage> {
                   child: _buildInfoChip(
                     Icons.access_time,
                     '${data['duration'] ?? 0} min',
-                    const Color(0xFF047857),
+                    gradientColors.first,
                   ),
                 ),
                 const SizedBox(width: 8),
@@ -530,7 +577,7 @@ class _ProviderServicesPageState extends State<ProviderServicesPage> {
                   child: _buildInfoChip(
                     Icons.attach_money,
                     '${(data['price'] ?? 0).toStringAsFixed(0)} TND',
-                    const Color(0xFF059669),
+                    gradientColors.last,
                   ),
                 ),
               ],
@@ -581,22 +628,33 @@ class _ProviderServicesPageState extends State<ProviderServicesPage> {
 
   IconData _getCategoryIcon(String category) {
     switch (category.toLowerCase()) {
-      case 'haircut':
-        return Icons.content_cut;
-      case 'shaving':
-        return Icons.clean_hands;
-      case 'beard trim':
-        return Icons.face;
-      case 'hair color':
-        return Icons.color_lens;
-      case 'styling':
-        return Icons.style;
-      case 'facial':
-        return Icons.face_retouching_natural;
+      case 'hair':
+        return Icons.content_cut_rounded;
+      case 'skin care':
+        return Icons.face_retouching_natural_rounded;
+      case 'makeup':
+        return Icons.brush_rounded;
+      case 'nails':
+        return Icons.back_hand_rounded;
       case 'massage':
-        return Icons.spa;
+        return Icons.self_improvement_rounded;
+      case 'waxing':
+        return Icons.auto_fix_high_rounded;
+      // Legacy categories for backward compatibility
+      case 'haircut':
+        return Icons.content_cut_rounded;
+      case 'shaving':
+        return Icons.content_cut_rounded;
+      case 'beard trim':
+        return Icons.content_cut_rounded;
+      case 'hair color':
+        return Icons.content_cut_rounded;
+      case 'styling':
+        return Icons.content_cut_rounded;
+      case 'facial':
+        return Icons.spa_rounded;
       default:
-        return Icons.room_service;
+        return Icons.room_service_rounded;
     }
   }
 

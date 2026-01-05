@@ -971,7 +971,7 @@ class _ClientDashboardState extends State<ClientDashboard>
                 gradient: const LinearGradient(
                   colors: [Color(0xFFFFA751), Color(0xFFFFE259)],
                 ),
-                onTap: () => Navigator.pushNamed(context, '/my-bookings'),
+                onTap: () => Navigator.pushNamed(context, '/booking-history'),
               ),
             ),
           ],
@@ -1602,12 +1602,12 @@ class _ClientDashboardState extends State<ClientDashboard>
   // Dynamic Available Providers from Firestore
   Widget _buildCategoriesSection() {
     final categories = [
-      {'name': 'Haircut', 'icon': Icons.content_cut_rounded, 'image': 'https://images.unsplash.com/photo-1560066984-138dadb4c035?w=400', 'gradient': [const Color(0xFF667EEA), const Color(0xFF764BA2)]},
+      {'name': 'Hair', 'icon': Icons.content_cut_rounded, 'image': 'https://images.unsplash.com/photo-1560066984-138dadb4c035?w=400', 'gradient': [const Color(0xFF667EEA), const Color(0xFF764BA2)]},
+      {'name': 'Skin Care', 'icon': Icons.spa_rounded, 'image': 'https://images.unsplash.com/photo-1570172619644-dfd03ed5d881?w=400', 'gradient': [const Color(0xFFFFA751), const Color(0xFFFFE259)]},
       {'name': 'Makeup', 'icon': Icons.face_rounded, 'image': 'https://images.unsplash.com/photo-1522335789203-aabd1fc54bc9?w=400', 'gradient': [const Color(0xFFF093FB), const Color(0xFFF5576C)]},
-      {'name': 'Massage', 'icon': Icons.spa_rounded, 'image': 'https://images.unsplash.com/photo-1544161515-4ab6ce6db874?w=400', 'gradient': [const Color(0xFF11998E), const Color(0xFF38EF7D)]},
       {'name': 'Nails', 'icon': Icons.brush_rounded, 'image': 'https://images.unsplash.com/photo-1604654894610-df63bc536371?w=400', 'gradient': [const Color(0xFFFF416C), const Color(0xFFFF4B2B)]},
-      {'name': 'Facial', 'icon': Icons.face_retouching_natural_rounded, 'image': 'https://images.unsplash.com/photo-1570172619644-dfd03ed5d881?w=400', 'gradient': [const Color(0xFFFFA751), const Color(0xFFFFE259)]},
-      {'name': 'Waxing', 'icon': Icons.health_and_safety_rounded, 'image': 'https://images.unsplash.com/photo-1519824145371-296894a0daa9?w=400', 'gradient': [const Color(0xFF4FACFE), const Color(0xFF00F2FE)]},
+      {'name': 'Massage', 'icon': Icons.self_improvement_rounded, 'image': 'https://images.unsplash.com/photo-1544161515-4ab6ce6db874?w=400', 'gradient': [const Color(0xFF11998E), const Color(0xFF38EF7D)]},
+      {'name': 'Waxing', 'icon': Icons.auto_fix_high_rounded, 'image': 'https://images.unsplash.com/photo-1519824145371-296894a0daa9?w=400', 'gradient': [const Color(0xFF4FACFE), const Color(0xFF00F2FE)]},
     ];
 
     return Container(
@@ -2090,7 +2090,6 @@ class _ClientDashboardState extends State<ClientDashboard>
           stream: _db
               .collection('providers')
               .orderBy('rating', descending: true)
-              .limit(5)
               .snapshots(),
           builder: (context, snapshot) {
             if (snapshot.connectionState == ConnectionState.waiting) {
@@ -2121,13 +2120,47 @@ class _ClientDashboardState extends State<ClientDashboard>
               );
             }
 
+            // Filter providers with rating >= 4.0
+            final filteredProviders = snapshot.data!.docs
+                .where((doc) {
+                  final data = doc.data() as Map<String, dynamic>;
+                  final rating = (data['rating'] ?? 0.0) as num;
+                  return rating >= 4.0;
+                })
+                .take(5)
+                .toList();
+
+            if (filteredProviders.isEmpty) {
+              return Container(
+                padding: const EdgeInsets.all(32),
+                decoration: BoxDecoration(
+                  color: Colors.white,
+                  borderRadius: BorderRadius.circular(24),
+                  boxShadow: [
+                    BoxShadow(
+                      color: Colors.black.withValues(alpha: 0.05),
+                      blurRadius: 20,
+                      spreadRadius: 0,
+                      offset: const Offset(0, 4),
+                    ),
+                  ],
+                ),
+                child: Center(
+                  child: Text(
+                    'No highly-rated providers available',
+                    style: TextStyle(color: Colors.grey[600]),
+                  ),
+                ),
+              );
+            }
+
             return SizedBox(
               height: 140,
               child: ListView.builder(
                 scrollDirection: Axis.horizontal,
-                itemCount: snapshot.data!.docs.length,
+                itemCount: filteredProviders.length,
                 itemBuilder: (context, index) {
-                  final provider = snapshot.data!.docs[index];
+                  final provider = filteredProviders[index];
                   final data = provider.data() as Map<String, dynamic>;
 
                   return GestureDetector(

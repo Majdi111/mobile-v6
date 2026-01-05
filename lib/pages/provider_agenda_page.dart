@@ -1213,17 +1213,10 @@ class _ProviderAgendaPageState extends State<ProviderAgendaPage> {
     return Row(
       children: [
         Container(
-          width: 48,
-          height: 48,
+          width: 44,
+          height: 44,
           decoration: BoxDecoration(
-            gradient: LinearGradient(
-              begin: Alignment.topLeft,
-              end: Alignment.bottomRight,
-              colors: [
-                Colors.white.withValues(alpha: 0.25),
-                Colors.white.withValues(alpha: 0.15),
-              ],
-            ),
+            color: Colors.white.withValues(alpha: 0.2),
             borderRadius: BorderRadius.circular(14),
             border: Border.all(
               color: Colors.white.withValues(alpha: 0.3),
@@ -1233,27 +1226,27 @@ class _ProviderAgendaPageState extends State<ProviderAgendaPage> {
           child: const Icon(
             Icons.spa_rounded,
             color: Colors.white,
-            size: 26,
+            size: 24,
           ),
         ),
-        const SizedBox(width: 14),
+        const SizedBox(width: 12),
         Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             const Text(
-              'Glow',
+              'GLOW',
               style: TextStyle(
-                fontSize: 22,
+                fontSize: 18,
                 fontWeight: FontWeight.w800,
                 color: Colors.white,
-                letterSpacing: -0.5,
+                letterSpacing: 1,
               ),
             ),
             Text(
-              'Provider Dashboard',
+              'Agenda',
               style: TextStyle(
-                fontSize: 12,
-                color: Colors.white.withValues(alpha: 0.8),
+                fontSize: 11,
+                color: Colors.white.withValues(alpha: 0.85),
                 fontWeight: FontWeight.w500,
               ),
             ),

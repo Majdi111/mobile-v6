@@ -257,7 +257,7 @@ class _AccountPageState extends State<AccountPage> {
   Widget _buildPersonalInfo(String uid, Map<String, dynamic> data) {
     final fullName = data['full_name'] ?? '';
     final email = data['email'] ?? '';
-    final phone = data['phone'] ?? '';
+    final phone = data['phone_number'] ?? data['phone'] ?? '';
 
     return Container(
       decoration: BoxDecoration(
@@ -1303,7 +1303,7 @@ class _AccountPageState extends State<AccountPage> {
             child: ElevatedButton(
               onPressed: () async {
                 await _db.collection('clients').doc(uid).update({
-                  'phone': controller.text,
+                  'phone_number': controller.text,
                 });
                 if (context.mounted) {
                   Navigator.pop(context);

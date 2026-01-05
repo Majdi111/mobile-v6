@@ -340,7 +340,7 @@ class _ProviderDashboardState extends State<ProviderDashboard> {
                     ),
                     const SizedBox(height: 2),
                     Text(
-                      firstName,
+                      fullName,
                       style: const TextStyle(
                         fontSize: 24,
                         fontWeight: FontWeight.w800,

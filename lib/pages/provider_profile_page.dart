@@ -240,7 +240,7 @@ class _ProviderProfilePageState extends State<ProviderProfilePage> {
   Widget _buildPersonalInfo(String uid, Map<String, dynamic> data) {
     final fullName = data['full_name'] ?? '';
     final email = data['email'] ?? '';
-    final phone = data['phone'] ?? '';
+    final phone = data['phone_number'] ?? '';
     final locationData = data['location'];
     String location = '';
     if (locationData is GeoPoint) {
@@ -825,7 +825,7 @@ class _ProviderProfilePageState extends State<ProviderProfilePage> {
           ElevatedButton(
             onPressed: () async {
               await _db.collection('providers').doc(uid).update({
-                'phone': controller.text,
+                'phone_number': controller.text,
               });
               if (context.mounted) {
                 Navigator.pop(context);

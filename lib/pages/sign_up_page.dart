@@ -224,6 +224,16 @@ class _SignUpPageState extends State<SignUpPage> with TickerProviderStateMixin {
     });
 
     try {
+      // First check if location services are enabled
+      bool serviceEnabled = await Geolocator.isLocationServiceEnabled();
+      if (!serviceEnabled) {
+        setState(() {
+          errorMessage = 'Location services are disabled. Please enable GPS.';
+          isGettingLocation = false;
+        });
+        return;
+      }
+
       // Check and request location permission
       LocationPermission permission = await Geolocator.checkPermission();
       if (permission == LocationPermission.denied) {
@@ -245,9 +255,12 @@ class _SignUpPageState extends State<SignUpPage> with TickerProviderStateMixin {
         return;
       }
 
-      // Get current position
+      // Get current position using LocationSettings (required for geolocator 13.x)
       Position position = await Geolocator.getCurrentPosition(
-        desiredAccuracy: LocationAccuracy.high,
+        locationSettings: const LocationSettings(
+          accuracy: LocationAccuracy.high,
+          timeLimit: Duration(seconds: 15),
+        ),
       );
 
       setState(() {
@@ -315,14 +328,22 @@ class _SignUpPageState extends State<SignUpPage> with TickerProviderStateMixin {
 
     if (result['success']) {
       // Show success dialog
+      final isProvider = userType == 'provider';
       showDialog(
         context: context,
         barrierDismissible: false,
         builder: (context) => AlertDialog(
-          backgroundColor: Color(0xFF16213e),
+          backgroundColor: isProvider ? Color(0xFF0f3d2a) : Color(0xFF16213e),
+          shape: RoundedRectangleBorder(
+            borderRadius: BorderRadius.circular(15),
+            side: BorderSide(
+              color: isProvider ? Color(0xFF0D9488).withOpacity(0.5) : Colors.white.withOpacity(0.3),
+              width: 1.5,
+            ),
+          ),
           title: Row(
             children: [
-              Icon(Icons.check_circle, color: Colors.green[300], size: 28),
+              Icon(Icons.check_circle, color: isProvider ? Color(0xFF0D9488) : Colors.green[300], size: 28),
               SizedBox(width: 12),
               Text(
                 'Success!',
@@ -344,6 +365,10 @@ class _SignUpPageState extends State<SignUpPage> with TickerProviderStateMixin {
                   arguments: {'userType': userType},
                 );
               },
+              style: TextButton.styleFrom(
+                foregroundColor: Colors.white,
+                overlayColor: Colors.white.withOpacity(0.2),
+              ),
               child: Text(
                 'Continue',
                 style: TextStyle(
@@ -359,10 +384,18 @@ class _SignUpPageState extends State<SignUpPage> with TickerProviderStateMixin {
       setState(() => errorMessage = result['error']);
 
       // Show error in a dialog as well
+      final isProvider = userType == 'provider';
       showDialog(
         context: context,
         builder: (context) => AlertDialog(
-          backgroundColor: Color(0xFF16213e),
+          backgroundColor: isProvider ? Color(0xFF0f3d2a) : Color(0xFF16213e),
+          shape: RoundedRectangleBorder(
+            borderRadius: BorderRadius.circular(15),
+            side: BorderSide(
+              color: isProvider ? Color(0xFF0D9488).withOpacity(0.5) : Colors.white.withOpacity(0.3),
+              width: 1.5,
+            ),
+          ),
           title: Row(
             children: [
               Icon(Icons.error_outline, color: Colors.red[300], size: 28),
@@ -378,9 +411,13 @@ class _SignUpPageState extends State<SignUpPage> with TickerProviderStateMixin {
           actions: [
             TextButton(
               onPressed: () => Navigator.pop(context),
+              style: TextButton.styleFrom(
+                foregroundColor: Colors.white,
+                overlayColor: Colors.white.withOpacity(0.2),
+              ),
               child: Text(
                 'OK',
-                style: TextStyle(color: Color(0xFF0f3460)),
+                style: TextStyle(color: isProvider ? Color(0xFF0D9488) : Color(0xFF0f3460)),
               ),
             ),
           ],
@@ -913,127 +950,161 @@ class _SignUpPageState extends State<SignUpPage> with TickerProviderStateMixin {
                             Row(
                               children: [
                                 Expanded(
-                                  child: DropdownButtonFormField<int>(
-                                    value: startingHour,
-                                    decoration: InputDecoration(
-                                      labelText: 'Start Hour',
-                                      labelStyle: TextStyle(color: Colors.white70),
-                                      filled: true,
-                                      fillColor: Colors.white.withOpacity(0.15),
-                                      border: OutlineInputBorder(
-                                        borderRadius: BorderRadius.circular(15),
-                                        borderSide: BorderSide(
-                                          color: Colors.white.withOpacity(0.3),
-                                        ),
-                                      ),
-                                      enabledBorder: OutlineInputBorder(
-                                        borderRadius: BorderRadius.circular(15),
-                                        borderSide: BorderSide(
-                                          color: Colors.white.withOpacity(0.2),
-                                        ),
-                                      ),
-                                      focusedBorder: OutlineInputBorder(
-                                        borderRadius: BorderRadius.circular(15),
-                                        borderSide: BorderSide(
-                                          color: Colors.white,
-                                          width: 2,
-                                        ),
-                                      ),
-                                      prefixIcon: Icon(
-                                        Icons.access_time,
-                                        color: Colors.white70,
+                                  child: Theme(
+                                    data: Theme.of(context).copyWith(
+                                      scrollbarTheme: ScrollbarThemeData(
+                                        thumbVisibility: MaterialStateProperty.all(false),
+                                        trackVisibility: MaterialStateProperty.all(false),
                                       ),
                                     ),
-                                    dropdownColor: Color(0xFF0f3460),
-                                    style: const TextStyle(color: Colors.white),
-                                    items: List.generate(24, (index) => index)
-                                        .map((hour) => DropdownMenuItem(
-                                              value: hour,
-                                              child: Container(
-                                                decoration: BoxDecoration(
-                                                  borderRadius: BorderRadius.circular(8),
+                                    child: DropdownButtonFormField<int>(
+                                      value: startingHour,
+                                      decoration: InputDecoration(
+                                        labelText: 'Start Hour',
+                                        labelStyle: TextStyle(color: Colors.white70),
+                                        filled: true,
+                                        fillColor: Colors.white.withOpacity(0.15),
+                                        border: OutlineInputBorder(
+                                          borderRadius: BorderRadius.circular(15),
+                                          borderSide: BorderSide(
+                                            color: userType == 'provider'
+                                                ? Color(0xFF0D9488).withOpacity(0.5)
+                                                : Colors.white.withOpacity(0.3),
+                                          ),
+                                        ),
+                                        enabledBorder: OutlineInputBorder(
+                                          borderRadius: BorderRadius.circular(15),
+                                          borderSide: BorderSide(
+                                            color: userType == 'provider'
+                                                ? Color(0xFF0D9488).withOpacity(0.3)
+                                                : Colors.white.withOpacity(0.2),
+                                          ),
+                                        ),
+                                        focusedBorder: OutlineInputBorder(
+                                          borderRadius: BorderRadius.circular(15),
+                                          borderSide: BorderSide(
+                                            color: userType == 'provider'
+                                                ? Color(0xFF0D9488)
+                                                : Colors.white,
+                                            width: 2,
+                                          ),
+                                        ),
+                                        prefixIcon: Icon(
+                                          Icons.access_time,
+                                          color: userType == 'provider'
+                                              ? Color(0xFF0D9488).withOpacity(0.8)
+                                              : Colors.white70,
+                                        ),
+                                      ),
+                                      dropdownColor: userType == 'provider' ? Color(0xFF0f3d2a) : Color(0xFF0f3460),
+                                      style: const TextStyle(color: Colors.white),
+                                      items: List.generate(24, (index) => index)
+                                          .map((hour) => DropdownMenuItem(
+                                                value: hour,
+                                                child: Container(
+                                                  decoration: BoxDecoration(
+                                                    borderRadius: BorderRadius.circular(8),
+                                                  ),
+                                                  padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+                                                  child: Text(
+                                                    '${hour.toString().padLeft(2, '0')}:00',
+                                                    style: const TextStyle(color: Colors.white),
+                                                  ),
                                                 ),
-                                                padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
-                                                child: Text(
-                                                  '${hour.toString().padLeft(2, '0')}:00',
-                                                  style: const TextStyle(color: Colors.white),
-                                                ),
-                                              ),
-                                            ))
-                                        .toList(),
-                                    onChanged: (value) {
-                                      setState(() {
-                                        startingHour = value!;
-                                        if (closingHour <= startingHour) {
-                                          closingHour = (startingHour + 1) % 24;
-                                        }
-                                      });
-                                    },
+                                              ))
+                                          .toList(),
+                                      onChanged: (value) {
+                                        setState(() {
+                                          startingHour = value!;
+                                          if (closingHour <= startingHour) {
+                                            closingHour = (startingHour + 1) % 24;
+                                          }
+                                        });
+                                      },
+                                      menuMaxHeight: 300,
+                                    ),
                                   ),
                                 ),
                                 const SizedBox(width: 12),
                                 Expanded(
-                                  child: DropdownButtonFormField<int>(
-                                    value: closingHour,
-                                    decoration: InputDecoration(
-                                      labelText: 'End Hour',
-                                      labelStyle: TextStyle(color: Colors.white70),
-                                      filled: true,
-                                      fillColor: Colors.white.withOpacity(0.15),
-                                      border: OutlineInputBorder(
-                                        borderRadius: BorderRadius.circular(15),
-                                        borderSide: BorderSide(
-                                          color: Colors.white.withOpacity(0.3),
-                                        ),
-                                      ),
-                                      enabledBorder: OutlineInputBorder(
-                                        borderRadius: BorderRadius.circular(15),
-                                        borderSide: BorderSide(
-                                          color: Colors.white.withOpacity(0.2),
-                                        ),
-                                      ),
-                                      focusedBorder: OutlineInputBorder(
-                                        borderRadius: BorderRadius.circular(15),
-                                        borderSide: BorderSide(
-                                          color: Colors.white,
-                                          width: 2,
-                                        ),
-                                      ),
-                                      prefixIcon: Icon(
-                                        Icons.access_time_filled,
-                                        color: Colors.white70,
+                                  child: Theme(
+                                    data: Theme.of(context).copyWith(
+                                      scrollbarTheme: ScrollbarThemeData(
+                                        thumbVisibility: MaterialStateProperty.all(false),
+                                        trackVisibility: MaterialStateProperty.all(false),
                                       ),
                                     ),
-                                    dropdownColor: Color(0xFF0f3460),
-                                    style: const TextStyle(color: Colors.white),
-                                    items: List.generate(24, (index) => index)
-                                        .map((hour) => DropdownMenuItem(
-                                              value: hour,
-                                              child: Container(
-                                                decoration: BoxDecoration(
-                                                  borderRadius: BorderRadius.circular(8),
-                                                ),
-                                                padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
-                                                child: Text(
-                                                  '${hour.toString().padLeft(2, '0')}:00',
-                                                  style: const TextStyle(color: Colors.white),
-                                                ),
-                                              ),
-                                            ))
-                                        .toList(),
-                                    onChanged: (value) {
-                                      if (value! > startingHour) {
-                                        setState(() => closingHour = value);
-                                      } else {
-                                        ScaffoldMessenger.of(context).showSnackBar(
-                                          const SnackBar(
-                                            content: Text(
-                                                'End hour must be after start hour'),
-                                            backgroundColor: Colors.orange,
+                                    child: DropdownButtonFormField<int>(
+                                      value: closingHour,
+                                      decoration: InputDecoration(
+                                        labelText: 'End Hour',
+                                        labelStyle: TextStyle(color: Colors.white70),
+                                        filled: true,
+                                        fillColor: Colors.white.withOpacity(0.15),
+                                        border: OutlineInputBorder(
+                                          borderRadius: BorderRadius.circular(15),
+                                          borderSide: BorderSide(
+                                            color: userType == 'provider'
+                                                ? Color(0xFF0D9488).withOpacity(0.5)
+                                                : Colors.white.withOpacity(0.3),
                                           ),
-                                        );
-                                      }
-                                    },
+                                        ),
+                                        enabledBorder: OutlineInputBorder(
+                                          borderRadius: BorderRadius.circular(15),
+                                          borderSide: BorderSide(
+                                            color: userType == 'provider'
+                                                ? Color(0xFF0D9488).withOpacity(0.3)
+                                                : Colors.white.withOpacity(0.2),
+                                          ),
+                                        ),
+                                        focusedBorder: OutlineInputBorder(
+                                          borderRadius: BorderRadius.circular(15),
+                                          borderSide: BorderSide(
+                                            color: userType == 'provider'
+                                                ? Color(0xFF0D9488)
+                                                : Colors.white,
+                                            width: 2,
+                                          ),
+                                        ),
+                                        prefixIcon: Icon(
+                                          Icons.access_time_filled,
+                                          color: userType == 'provider'
+                                              ? Color(0xFF0D9488).withOpacity(0.8)
+                                              : Colors.white70,
+                                        ),
+                                      ),
+                                      dropdownColor: userType == 'provider' ? Color(0xFF0f3d2a) : Color(0xFF0f3460),
+                                      style: const TextStyle(color: Colors.white),
+                                      items: List.generate(24, (index) => index)
+                                          .map((hour) => DropdownMenuItem(
+                                                value: hour,
+                                                child: Container(
+                                                  decoration: BoxDecoration(
+                                                    borderRadius: BorderRadius.circular(8),
+                                                  ),
+                                                  padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+                                                  child: Text(
+                                                    '${hour.toString().padLeft(2, '0')}:00',
+                                                    style: const TextStyle(color: Colors.white),
+                                                  ),
+                                                ),
+                                              ))
+                                          .toList(),
+                                      onChanged: (value) {
+                                        if (value! > startingHour) {
+                                          setState(() => closingHour = value);
+                                        } else {
+                                          ScaffoldMessenger.of(context).showSnackBar(
+                                            const SnackBar(
+                                              content: Text(
+                                                  'End hour must be after start hour'),
+                                              backgroundColor: Colors.orange,
+                                            ),
+                                          );
+                                        }
+                                      },
+                                      menuMaxHeight: 300,
+                                    ),
                                   ),
                                 ),
                               ],

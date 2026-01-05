@@ -175,6 +175,7 @@ class _ProviderAccountPageState extends State<ProviderAccountPage> {
     final fullName = data['full_name'] ?? '';
     final email = data['email'] ?? '';
     final phone = data['phone_number'] ?? '';
+    final shopName = data['shop_name'] ?? '';
     final latitude = data['latitude'];
     final longitude = data['longitude'];
     
@@ -225,6 +226,17 @@ class _ProviderAccountPageState extends State<ProviderAccountPage> {
               trailing: IconButton(
                 icon: const Icon(Icons.edit, size: 20),
                 onPressed: () => _editName(uid, fullName),
+              ),
+            ),
+            const Divider(height: 1),
+            // Shop Name - Editable
+            ListTile(
+              leading: const Icon(Icons.store, color: Colors.blue),
+              title: const Text('Shop Name'),
+              subtitle: Text(shopName.isEmpty ? 'Not provided' : shopName),
+              trailing: IconButton(
+                icon: const Icon(Icons.edit, size: 20),
+                onPressed: () => _editShopName(uid, shopName),
               ),
             ),
             const Divider(height: 1),
@@ -542,6 +554,51 @@ class _ProviderAccountPageState extends State<ProviderAccountPage> {
                   Navigator.pop(context);
                   ScaffoldMessenger.of(context).showSnackBar(
                     const SnackBar(content: Text('Name updated')),
+                  );
+                }
+              }
+            },
+            style: ElevatedButton.styleFrom(
+              backgroundColor: Colors.green,
+              foregroundColor: Colors.white,
+            ),
+            child: const Text('Save'),
+          ),
+        ],
+      ),
+    );
+  }
+
+  void _editShopName(String uid, String currentShopName) {
+    final controller = TextEditingController(text: currentShopName);
+
+    showDialog(
+      context: context,
+      builder: (context) => AlertDialog(
+        title: const Text('Edit Shop Name'),
+        content: TextField(
+          controller: controller,
+          decoration: const InputDecoration(
+            labelText: 'Shop Name',
+            border: OutlineInputBorder(),
+            prefixIcon: Icon(Icons.store),
+          ),
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(context),
+            child: const Text('Cancel'),
+          ),
+          ElevatedButton(
+            onPressed: () async {
+              if (controller.text.isNotEmpty) {
+                await _db.collection('providers').doc(uid).update({
+                  'shop_name': controller.text,
+                });
+                if (context.mounted) {
+                  Navigator.pop(context);
+                  ScaffoldMessenger.of(context).showSnackBar(
+                    const SnackBar(content: Text('Shop name updated')),
                   );
                 }
               }

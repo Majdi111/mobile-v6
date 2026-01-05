@@ -262,7 +262,7 @@ class _BrowseServicesPageState extends State<BrowseServicesPage> {
   Widget _buildServiceCard(ServiceModel service) {
     return Container(
       decoration: BoxDecoration(
-        color: Colors.grey[200],
+        color: Colors.white,
         borderRadius: BorderRadius.circular(24),
         boxShadow: [
           BoxShadow(
@@ -287,31 +287,23 @@ class _BrowseServicesPageState extends State<BrowseServicesPage> {
             children: [
               // Service Image/Icon
               Expanded(
-                flex: 3,
-                child: Container(
-                  decoration: BoxDecoration(
-                    gradient: LinearGradient(
-                      begin: Alignment.topLeft,
-                      end: Alignment.bottomRight,
-                      colors: [Colors.blue[100]!, Colors.blue[50]!],
-                    ),
-                    borderRadius: const BorderRadius.vertical(
-                      top: Radius.circular(24),
-                    ),
+                flex: 4,
+                child: ClipRRect(
+                  borderRadius: const BorderRadius.vertical(
+                    top: Radius.circular(24),
                   ),
-                  child: Center(
-                    child: Container(
-                      padding: const EdgeInsets.all(16),
-                      decoration: BoxDecoration(
-                        color: Colors.white.withValues(alpha: 0.7),
-                        borderRadius: BorderRadius.circular(20),
-                      ),
-                      child: Icon(
-                        _getCategoryIcon(service.category),
-                        size: 40,
-                        color: Colors.blue[700],
-                      ),
-                    ),
+                  child: Container(
+                    width: double.infinity,
+                    color: Colors.grey[100],
+                    child: service.imageUrl.isNotEmpty
+                        ? Image.asset(
+                            'services-images/${service.imageUrl}',
+                            fit: BoxFit.cover,
+                            errorBuilder: (context, error, stackTrace) {
+                              return _buildPlaceholderImage(service.category);
+                            },
+                          )
+                        : _buildPlaceholderImage(service.category),
                   ),
                 ),
               ),
@@ -319,25 +311,25 @@ class _BrowseServicesPageState extends State<BrowseServicesPage> {
               Expanded(
                 flex: 3,
                 child: Padding(
-                  padding: const EdgeInsets.all(14),
+                  padding: const EdgeInsets.all(16),
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
                       Text(
                         service.serviceName,
                         style: const TextStyle(
-                          fontSize: 15,
+                          fontSize: 16,
                           fontWeight: FontWeight.bold,
                           color: Colors.black87,
                         ),
                         maxLines: 1,
                         overflow: TextOverflow.ellipsis,
                       ),
-                      const SizedBox(height: 4),
+                      const SizedBox(height: 6),
                       Text(
                         service.providerName,
                         style: TextStyle(
-                          fontSize: 12,
+                          fontSize: 13,
                           color: Colors.grey[600],
                           fontWeight: FontWeight.w500,
                         ),
@@ -351,15 +343,19 @@ class _BrowseServicesPageState extends State<BrowseServicesPage> {
                         children: [
                           Container(
                             padding: const EdgeInsets.symmetric(
-                                horizontal: 10, vertical: 4),
+                                horizontal: 12, vertical: 6),
                             decoration: BoxDecoration(
                               color: Colors.green[50],
                               borderRadius: BorderRadius.circular(10),
+                              border: Border.all(
+                                color: Colors.green[200]!,
+                                width: 1,
+                              ),
                             ),
                             child: Text(
                               '${service.price.toStringAsFixed(0)} TND',
                               style: TextStyle(
-                                fontSize: 14,
+                                fontSize: 15,
                                 fontWeight: FontWeight.bold,
                                 color: Colors.green[700],
                               ),
@@ -367,24 +363,28 @@ class _BrowseServicesPageState extends State<BrowseServicesPage> {
                           ),
                           Container(
                             padding: const EdgeInsets.symmetric(
-                                horizontal: 8, vertical: 4),
+                                horizontal: 10, vertical: 6),
                             decoration: BoxDecoration(
                               color: Colors.blue[50],
                               borderRadius: BorderRadius.circular(8),
+                              border: Border.all(
+                                color: Colors.blue[200]!,
+                                width: 1,
+                              ),
                             ),
                             child: Row(
                               mainAxisSize: MainAxisSize.min,
                               children: [
                                 Icon(
                                   Icons.access_time_rounded,
-                                  size: 12,
+                                  size: 14,
                                   color: Colors.blue[700],
                                 ),
-                                const SizedBox(width: 4),
+                                const SizedBox(width: 5),
                                 Text(
                                   '${service.duration}m',
                                   style: TextStyle(
-                                    fontSize: 11,
+                                    fontSize: 12,
                                     fontWeight: FontWeight.w600,
                                     color: Colors.blue[700],
                                   ),
@@ -424,6 +424,32 @@ class _BrowseServicesPageState extends State<BrowseServicesPage> {
       default:
         return Icons.content_cut;
     }
+  }
+
+  Widget _buildPlaceholderImage(String category) {
+    return Container(
+      decoration: BoxDecoration(
+        gradient: LinearGradient(
+          begin: Alignment.topLeft,
+          end: Alignment.bottomRight,
+          colors: [Colors.blue[100]!, Colors.blue[50]!],
+        ),
+      ),
+      child: Center(
+        child: Container(
+          padding: const EdgeInsets.all(16),
+          decoration: BoxDecoration(
+            color: Colors.white.withValues(alpha: 0.7),
+            borderRadius: BorderRadius.circular(20),
+          ),
+          child: Icon(
+            _getCategoryIcon(category),
+            size: 40,
+            color: Colors.blue[700],
+          ),
+        ),
+      ),
+    );
   }
 
   void _showBookingDialog(ServiceModel service) {

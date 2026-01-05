@@ -20,6 +20,7 @@ class AuthController {
     GeoPoint? location,
     int? startingHour,
     int? closingHour,
+    String? shopName,
   }) async {
     try {
       debugPrint('Starting sign up for: $email');
@@ -53,6 +54,7 @@ class AuthController {
         userData['rating'] = 0.0;
         userData['totalReviews'] = 0;
         userData['isAvailable'] = true;
+        if (shopName != null && shopName.isNotEmpty) userData['shop_name'] = shopName;
         if (startingHour != null) userData['starting_hour'] = startingHour;
         if (closingHour != null) userData['closing_hour'] = closingHour;
       }

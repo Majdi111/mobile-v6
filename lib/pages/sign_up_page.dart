@@ -21,6 +21,7 @@ class _SignUpPageState extends State<SignUpPage> with TickerProviderStateMixin {
       TextEditingController();
   final TextEditingController fullNameController = TextEditingController();
   final TextEditingController phoneController = TextEditingController();
+  final TextEditingController shopNameController = TextEditingController();
 
   String selectedGender = 'male';
   DateTime? selectedDateOfBirth;
@@ -103,6 +104,7 @@ class _SignUpPageState extends State<SignUpPage> with TickerProviderStateMixin {
     confirmPasswordController.dispose();
     fullNameController.dispose();
     phoneController.dispose();
+    shopNameController.dispose();
     super.dispose();
   }
 
@@ -306,6 +308,7 @@ class _SignUpPageState extends State<SignUpPage> with TickerProviderStateMixin {
       location: shopLocation,
       startingHour: userType == 'provider' ? startingHour : null,
       closingHour: userType == 'provider' ? closingHour : null,
+      shopName: userType == 'provider' ? shopNameController.text.trim() : null,
     );
 
     setState(() => isLoading = false);
@@ -865,6 +868,47 @@ class _SignUpPageState extends State<SignUpPage> with TickerProviderStateMixin {
 
                           // Provider-specific fields
                           if (userType == 'provider') ...[
+                            // Shop Name
+                            TextFormField(
+                              controller: shopNameController,
+                              decoration: InputDecoration(
+                                labelText: 'Shop Name',
+                                labelStyle: TextStyle(color: Colors.white70),
+                                filled: true,
+                                fillColor: Colors.white.withOpacity(0.15),
+                                border: OutlineInputBorder(
+                                  borderRadius: BorderRadius.circular(15),
+                                  borderSide: BorderSide(
+                                    color: Colors.white.withOpacity(0.3),
+                                  ),
+                                ),
+                                enabledBorder: OutlineInputBorder(
+                                  borderRadius: BorderRadius.circular(15),
+                                  borderSide: BorderSide(
+                                    color: Colors.white.withOpacity(0.2),
+                                  ),
+                                ),
+                                focusedBorder: OutlineInputBorder(
+                                  borderRadius: BorderRadius.circular(15),
+                                  borderSide: BorderSide(
+                                    color: Colors.white,
+                                    width: 2,
+                                  ),
+                                ),
+                                prefixIcon: Icon(
+                                  Icons.store,
+                                  color: Colors.white70,
+                                ),
+                              ),
+                              style: const TextStyle(color: Colors.white),
+                              validator: (value) {
+                                if (value == null || value.isEmpty) {
+                                  return 'Please enter your shop name';
+                                }
+                                return null;
+                              },
+                            ),
+                            const SizedBox(height: 15),
                             // Starting & Closing Hour
                             Row(
                               children: [

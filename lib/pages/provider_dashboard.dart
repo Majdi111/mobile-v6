@@ -312,7 +312,7 @@ class _ProviderDashboardState extends State<ProviderDashboard> {
       builder: (context, snapshot) {
         final data = snapshot.data?.data() as Map<String, dynamic>? ?? {};
         final fullName = data['full_name'] ?? 'Provider';
-        final firstName = fullName.split(' ').first;
+        final shopName = data['shop_name'] ?? fullName;
 
         return Container(
           padding: const EdgeInsets.all(16),
@@ -340,7 +340,7 @@ class _ProviderDashboardState extends State<ProviderDashboard> {
                     ),
                     const SizedBox(height: 2),
                     Text(
-                      fullName,
+                      shopName,
                       style: const TextStyle(
                         fontSize: 24,
                         fontWeight: FontWeight.w800,
@@ -371,7 +371,7 @@ class _ProviderDashboardState extends State<ProviderDashboard> {
                 ),
                 child: Center(
                   child: Text(
-                    fullName.isNotEmpty ? fullName[0].toUpperCase() : 'P',
+                    shopName.isNotEmpty ? shopName[0].toUpperCase() : 'P',
                     style: const TextStyle(
                       fontSize: 32,
                       fontWeight: FontWeight.w800,

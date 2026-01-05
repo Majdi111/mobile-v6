@@ -9,6 +9,7 @@ class ProviderModel {
   final double? longitude;
   final String? address;
   final String? specialty;
+  final String? shopName;
   final bool isAvailable;
   final DateTime? createdAt;
   final int? startingHour;
@@ -23,6 +24,7 @@ class ProviderModel {
     this.longitude,
     this.address,
     this.specialty,
+    this.shopName,
     this.isAvailable = true,
     this.createdAt,
     this.startingHour,
@@ -55,6 +57,7 @@ class ProviderModel {
       longitude: lng,
       address: data['address'],
       specialty: data['specialty'],
+      shopName: data['shop_name'],
       isAvailable: data['is_available'] ?? data['isAvailable'] ?? true,
       createdAt: data['created_at'] != null
           ? (data['created_at'] as Timestamp).toDate()
@@ -77,6 +80,7 @@ class ProviderModel {
       longitude: json['longitude']?.toDouble(),
       address: json['address'],
       specialty: json['specialty'],
+      shopName: json['shop_name'],
       isAvailable: json['is_available'] ?? json['isAvailable'] ?? true,
       createdAt: json['created_at'] != null
           ? DateTime.parse(json['created_at'])
@@ -96,6 +100,7 @@ class ProviderModel {
       'longitude': longitude,
       'address': address,
       'specialty': specialty,
+      'shop_name': shopName,
       'is_available': isAvailable,
       'created_at': createdAt != null ? Timestamp.fromDate(createdAt!) : FieldValue.serverTimestamp(),
       if (startingHour != null) 'starting_hour': startingHour,
@@ -110,8 +115,7 @@ class ProviderModel {
            (latitude != 0 || longitude != 0);
   }
 
-  // Calculate distance (simple euclidean distance, not considering earth curvature)
-  // For more accurate distance, use a proper geo library
+  
   double distanceTo(double lat, double lng) {
     if (latitude == null || longitude == null) return double.infinity;
     final dx = latitude! - lat;
